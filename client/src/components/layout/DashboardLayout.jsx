@@ -187,6 +187,36 @@ export default function DashboardLayout({
             <span className="dashboard-nav__icon" aria-hidden="true">▤</span>
             <span>Applications</span>
           </NavLink>
+          <NavLink
+            to="/interview-prep"
+            className={({ isActive }) =>
+              `dashboard-nav__link${isActive ? " dashboard-nav__link--active" : ""}`
+            }
+            onClick={() => setDrawerOpen(false)}
+          >
+            <span className="dashboard-nav__icon" aria-hidden="true">✎</span>
+            <span>Interview prep</span>
+          </NavLink>
+          <NavLink
+            to="/mock-interview"
+            className={({ isActive }) =>
+              `dashboard-nav__link${isActive ? " dashboard-nav__link--active" : ""}`
+            }
+            onClick={() => setDrawerOpen(false)}
+          >
+            <span className="dashboard-nav__icon" aria-hidden="true">◉</span>
+            <span>Mock interview</span>
+          </NavLink>
+          <NavLink
+            to="/communication-test"
+            className={({ isActive }) =>
+              `dashboard-nav__link${isActive ? " dashboard-nav__link--active" : ""}`
+            }
+            onClick={() => setDrawerOpen(false)}
+          >
+            <span className="dashboard-nav__icon" aria-hidden="true">✉</span>
+            <span>Communication test</span>
+          </NavLink>
         </nav>
 
         <div className="dashboard-profile">
@@ -230,7 +260,15 @@ export default function DashboardLayout({
           </button>
           <div className="dashboard-topbar__heading">
             <p className="eyebrow">DevTrack workspace</p>
-            <h1>{location.pathname.startsWith("/applications") ? "Applications" : "Dashboard"}</h1>
+            <h1>{location.pathname.startsWith("/applications")
+              ? "Applications"
+              : location.pathname.startsWith("/interview-prep")
+                ? "Interview prep"
+                : location.pathname.startsWith("/mock-interview")
+                  ? "Mock interview"
+                  : location.pathname.startsWith("/communication-test")
+                    ? "Communication test"
+                    : "Dashboard"}</h1>
           </div>
           <div className="dashboard-topbar__user">
             <span>{user?.name || "Welcome"}</span>

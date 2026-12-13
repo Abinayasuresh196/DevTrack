@@ -30,3 +30,55 @@ export async function listJobMatchAnalyses(applicationId) {
   const response = await api.get("/ai/analyses", { params: { applicationId } });
   return response.data.data;
 }
+
+export async function generateInterviewQuestions({ jobRole, skills, experienceLevel, jobDescription, applicationId }) {
+  const response = await api.post(
+    "/ai/interview/questions",
+    {
+      jobRole,
+      skills,
+      experienceLevel,
+      jobDescription: jobDescription || undefined,
+      applicationId: applicationId || undefined,
+    },
+    { timeout: AI_TIMEOUT_MS },
+  );
+  return response.data.data;
+}
+
+export async function evaluateInterviewAnswer({ question, answer, jobRole }) {
+  const response = await api.post(
+    "/ai/interview/evaluate",
+    { question, answer, jobRole },
+    { timeout: AI_TIMEOUT_MS },
+  );
+  return response.data.data;
+}
+
+export async function nextInterviewTurn(payload) {
+  const response = await api.post("/ai/interview/live/next", payload, { timeout: AI_TIMEOUT_MS });
+  return response.data.data;
+}
+
+export async function getInterviewReport(payload) {
+  const response = await api.post("/ai/interview/live/report", payload, { timeout: AI_TIMEOUT_MS });
+  return response.data.data;
+}
+
+export async function generateCommunicationQuiz({ jobRole, experienceLevel }) {
+  const response = await api.post(
+    "/ai/communication/quiz",
+    { jobRole, experienceLevel },
+    { timeout: AI_TIMEOUT_MS },
+  );
+  return response.data.data;
+}
+
+export async function evaluateCommunication({ prompt, response: text, jobRole }) {
+  const response = await api.post(
+    "/ai/communication/evaluate",
+    { prompt, response: text, jobRole },
+    { timeout: AI_TIMEOUT_MS },
+  );
+  return response.data.data;
+}

@@ -3,6 +3,9 @@ import Dashboard from "./pages/Dashboard.jsx";
 import ApplicationDetail from "./pages/ApplicationDetail.jsx";
 import ApplicationFormPage from "./pages/ApplicationFormPage.jsx";
 import Applications from "./pages/Applications.jsx";
+import CommunicationTest from "./pages/CommunicationTest.jsx";
+import InterviewPrep from "./pages/InterviewPrep.jsx";
+import MockInterview from "./pages/MockInterview.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import Register from "./pages/Register.jsx";
@@ -10,6 +13,7 @@ import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import PublicOnlyRoute from "./routes/PublicOnlyRoute.jsx";
 import "./App.css";
 import "./styles/applications.css";
+import "./styles/interview.css";
 
 export default function App() {
   return (
@@ -54,6 +58,18 @@ export default function App() {
       <Route
         path="/applications/:id"
         element={<ProtectedRoute><ApplicationDetail /></ProtectedRoute>}
+      />
+      <Route
+        path="/interview-prep"
+        element={<ProtectedRoute><InterviewPrep /></ProtectedRoute>}
+      />
+      <Route
+        path="/mock-interview"
+        element={<ProtectedRoute><MockInterview /></ProtectedRoute>}
+      />
+      <Route
+        path="/communication-test"
+        element={<ProtectedRoute><CommunicationTest /></ProtectedRoute>}
       />
       <Route path="*" element={<NotFound />} />
     </Routes>
