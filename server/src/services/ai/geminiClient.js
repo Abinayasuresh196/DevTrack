@@ -74,7 +74,14 @@ async function requestModel({ model, apiKey, prompt, file, timeoutMs }) {
  * The primary model comes from GEMINI_MODEL; if it answers 429/500/503, GEMINI_FALLBACK_MODEL
  * is tried once. The key and prompt are never logged; every failure becomes an AIError.
  */
-export async function callGemini({ prompt, file, timeoutMs = GEMINI_TIMEOUT_MS }) {
+function resolveTimeout(timeoutMs) {
+  if (timeoutMs) return timeoutMs;
+  const fromEnv = Number(process.env.GEMINI_TIMEOUT_MS);
+  return Number.isFinite(fromEnv) && fromEnv >= 1000 ? Math.min(fromEnv, 120000) : GEMINI_TIMEOUT_MS;
+}
+
+export async function callGemini({ prompt, file, timeoutMs: requestedTimeout }) {
+  const timeoutMs = resolveTimeout(requestedTimeout);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const primary = process.env.GEMINI_MODEL?.trim();
   const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim();

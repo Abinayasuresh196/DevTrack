@@ -85,8 +85,9 @@ export async function analyzeJobMatch({
   return { result, cached: false, analysis };
 }
 
-export async function listAnalyses(userId, applicationId) {
-  const filter = { user: userId, type: "job-match" };
+// `type` defaults to job-match so the existing job-match history keeps working unchanged.
+export async function listAnalyses(userId, applicationId, type = "job-match") {
+  const filter = { user: userId, type };
   if (applicationId) filter.application = applicationId;
   return AIAnalysis.find(filter).sort({ createdAt: -1 }).limit(10).lean();
 }

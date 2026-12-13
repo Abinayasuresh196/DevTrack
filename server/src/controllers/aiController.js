@@ -6,7 +6,7 @@ import {
   jobMatchRequestSchema,
 } from "../validators/aiValidators.js";
 
-function validationError(response, issues) {
+export function validationError(response, issues) {
   return response.status(400).json({
     success: false,
     message: "Invalid request data",
@@ -64,7 +64,7 @@ export async function analyses(request, response, next) {
         return response.status(404).json({ success: false, message: "Application not found" });
       }
     }
-    const rows = await listAnalyses(request.userId, parsed.data.applicationId);
+    const rows = await listAnalyses(request.userId, parsed.data.applicationId, parsed.data.type);
     return response.status(200).json({
       success: true,
       data: rows.map((row) => ({ id: row._id, applicationId: row.application ?? null, result: row.result, createdAt: row.createdAt })),

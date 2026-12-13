@@ -95,7 +95,18 @@ export const jobMatchRequestSchema = z
   });
 
 export const analysesQuerySchema = z
-  .object({ applicationId: objectIdSchema.optional() })
+  .object({
+    applicationId: objectIdSchema.optional(),
+    type: z
+      .enum([
+        "job-match",
+        "interview-questions",
+        "interview-evaluation",
+        "interview-live-report",
+        "communication-evaluation",
+      ])
+      .optional(),
+  })
   .strict();
 
 // Model output is untrusted: clamp the score and cap list sizes and string lengths.
