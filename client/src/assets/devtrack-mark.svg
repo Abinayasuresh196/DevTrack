@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <symbol id="devtrack-mark" viewBox="0 0 48 48">
+    <rect x="4" y="4" width="40" height="40" rx="13" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M16 15h16M16 23h10M16 31h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/>
+    <path d="m27 30 3.2 3.2 6.3-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7"/>
+  </symbol>
+</svg>
