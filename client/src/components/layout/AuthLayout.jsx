@@ -3,7 +3,7 @@ import Logo from "../common/Logo.jsx";
 const brandPoints = [
   "A calmer space for your next career step",
   "Private sign-in with secure sessions",
-  "Application tracking is coming soon",
+  "Track applications, statuses, and deadlines",
 ];
 
 export default function AuthLayout({ eyebrow, title, description, children }) {

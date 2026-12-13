@@ -15,7 +15,16 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true,
+    // Google-only accounts have no password; password sign-in rejects them.
+    required: function requiresPassword() {
+      return !this.googleId;
+    },
+    select: false,
+  },
+  googleId: {
+    type: String,
+    unique: true,
+    sparse: true,
     select: false,
   },
   createdAt: {

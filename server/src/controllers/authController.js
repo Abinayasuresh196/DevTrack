@@ -1,13 +1,19 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import {
   authCookieName,
-  authCookieOptions,
   clearAuthCookieOptions,
-  getJwtSecret,
+  issueSessionCookie,
 } from "../middleware/authMiddleware.js";
-import { loginSchema, registerSchema } from "../validators/authValidators.js";
+import {
+  GoogleSignInError,
+  signInWithGoogle,
+} from "../services/googleSignIn.js";
+import {
+  googleCredentialSchema,
+  loginSchema,
+  registerSchema,
+} from "../validators/authValidators.js";
 
 const passwordSaltRounds = 12;
 
@@ -78,7 +84,8 @@ export async function login(request, response, next) {
   try {
     const { email, password } = result.data;
     const user = await User.findOne({ email }).select("+password");
-    const passwordMatches = user
+    // Google-only accounts have no password hash and cannot use password sign-in.
+    const passwordMatches = user?.password
       ? await bcrypt.compare(password, user.password)
       : false;
 
@@ -89,16 +96,51 @@ export async function login(request, response, next) {
       });
     }
 
-    const token = jwt.sign({ sub: user.id }, getJwtSecret(), {
-      expiresIn: "24h",
-    });
-
-    response.cookie(authCookieName, token, authCookieOptions());
+    issueSessionCookie(response, user);
     return response.status(200).json({
       success: true,
       user: safeUser(user),
     });
   } catch (error) {
+    return next(error);
+  }
+}
+
+export async function googleSignIn(request, response, next) {
+  const result = googleCredentialSchema.safeParse(request.body);
+
+  if (!result.success) {
+    return validationError(response, result.error.issues);
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+
+  if (!clientId) {
+    return response.status(503).json({
+      success: false,
+      message: "Google sign-in is not configured",
+    });
+  }
+
+  try {
+    const user = await signInWithGoogle({
+      credential: result.data.credential,
+      clientId,
+    });
+
+    issueSessionCookie(response, user);
+    return response.status(200).json({
+      success: true,
+      user: safeUser(user),
+    });
+  } catch (error) {
+    if (error instanceof GoogleSignInError) {
+      return response.status(error.status).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     return next(error);
   }
 }

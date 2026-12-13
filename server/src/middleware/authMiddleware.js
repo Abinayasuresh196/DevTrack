@@ -25,6 +25,15 @@ export function authCookieOptions() {
   };
 }
 
+// Shared by password login and Google sign-in so both issue the same session.
+export function issueSessionCookie(response, user) {
+  const token = jwt.sign({ sub: user.id }, getJwtSecret(), {
+    expiresIn: "24h",
+  });
+
+  response.cookie(authCookieName, token, authCookieOptions());
+}
+
 export function clearAuthCookieOptions() {
   const { maxAge, ...options } = authCookieOptions();
   return options;

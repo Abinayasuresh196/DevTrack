@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Alert from "../components/common/Alert.jsx";
 import Button from "../components/common/Button.jsx";
+import GoogleSignInButton from "../components/common/GoogleSignInButton.jsx";
 import InputField from "../components/common/InputField.jsx";
 import PasswordField from "../components/common/PasswordField.jsx";
 import AuthLayout from "../components/layout/AuthLayout.jsx";
@@ -23,7 +24,7 @@ const fieldOrder = ["name", "email", "password", "confirmPassword"];
 
 export default function Register() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -86,6 +87,21 @@ export default function Register() {
       ...current,
       [name]: validateField(name, value),
     }));
+  }
+
+  async function handleGoogleCredential(credential) {
+    setServerError(null);
+
+    try {
+      await loginWithGoogle(credential);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setServerError(error.message || "Google sign-in failed. Please try again.");
+    }
+  }
+
+  function handleGoogleError(message) {
+    setServerError(message);
   }
 
   async function handleSubmit(event) {
@@ -178,44 +194,60 @@ export default function Register() {
 
       <form className="auth-form" noValidate onSubmit={handleSubmit}>
         <div className="auth-form__fields">
-          <InputField
-            id="register-name"
-            name="name"
-            label="Full name"
-            autoComplete="name"
-            placeholder="Your name"
-            value={values.name}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={errors.name}
-            required
-            autoFocus
-          />
-          <InputField
-            id="register-email"
-            name="email"
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={values.email}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={errors.email}
-            required
-          />
-          <PasswordField
-            id="register-password"
-            name="password"
-            label="Password"
-            autoComplete="new-password"
-            placeholder="Create a password"
-            value={values.password}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={errors.password}
-            required
-          />
+          <div className="auth-form__row">
+            <InputField
+              id="register-name"
+              name="name"
+              label="Full name"
+              autoComplete="name"
+              placeholder="Your name"
+              value={values.name}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.name}
+              required
+              autoFocus
+            />
+            <InputField
+              id="register-email"
+              name="email"
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={values.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.email}
+              required
+            />
+          </div>
+          <div className="auth-form__row">
+            <PasswordField
+              id="register-password"
+              name="password"
+              label="Password"
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={values.password}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.password}
+              required
+            />
+            <PasswordField
+              id="register-confirmPassword"
+              name="confirmPassword"
+              label="Confirm password"
+              autoComplete="new-password"
+              placeholder="Enter your password again"
+              value={values.confirmPassword}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.confirmPassword}
+              required
+            />
+          </div>
           <ul className="password-requirements" aria-label="Password requirements">
             {requirements.map(({ key, label, met }) => (
               <li
@@ -228,18 +260,6 @@ export default function Register() {
               </li>
             ))}
           </ul>
-          <PasswordField
-            id="register-confirmPassword"
-            name="confirmPassword"
-            label="Confirm password"
-            autoComplete="new-password"
-            placeholder="Enter your password again"
-            value={values.confirmPassword}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            error={errors.confirmPassword}
-            required
-          />
         </div>
 
         <Button
@@ -256,6 +276,15 @@ export default function Register() {
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
       </form>
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or</span>
+      </div>
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={handleGoogleError}
+        text="signup_with"
+      />
     </AuthLayout>
   );
 }

@@ -1,4 +1,7 @@
-export default function Button({
+import { forwardRef } from "react";
+
+const Button = forwardRef(function Button({
+  as: Component = "button",
   variant = "primary",
   type = "button",
   loading = false,
@@ -7,21 +10,24 @@ export default function Button({
   className = "",
   children,
   ...buttonProps
-}) {
+}, ref) {
   const classes = ["button", `button--${variant}`, className]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <button
+    <Component
       {...buttonProps}
-      type={type}
+      ref={ref}
+      type={Component === "button" ? type : undefined}
       className={classes}
-      disabled={disabled || loading}
+      disabled={Component === "button" ? disabled || loading : undefined}
       aria-busy={loading || undefined}
     >
       {loading && <span className="button__spinner" aria-hidden="true" />}
       <span>{loading ? loadingLabel : children}</span>
-    </button>
+    </Component>
   );
-}
+});
+
+export default Button;

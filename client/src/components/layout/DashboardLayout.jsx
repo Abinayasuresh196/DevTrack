@@ -177,15 +177,16 @@ export default function DashboardLayout({
             <span className="dashboard-nav__icon" aria-hidden="true">⌂</span>
             Dashboard
           </NavLink>
-          <span
-            className="dashboard-nav__link dashboard-nav__link--disabled"
-            aria-disabled="true"
-            title="Coming soon"
+          <NavLink
+            to="/applications"
+            className={({ isActive }) =>
+              `dashboard-nav__link${isActive ? " dashboard-nav__link--active" : ""}`
+            }
+            onClick={() => setDrawerOpen(false)}
           >
             <span className="dashboard-nav__icon" aria-hidden="true">▤</span>
             <span>Applications</span>
-            <span className="dashboard-nav__badge">Coming soon</span>
-          </span>
+          </NavLink>
         </nav>
 
         <div className="dashboard-profile">
@@ -229,7 +230,7 @@ export default function DashboardLayout({
           </button>
           <div className="dashboard-topbar__heading">
             <p className="eyebrow">DevTrack workspace</p>
-            <h1>Dashboard</h1>
+            <h1>{location.pathname.startsWith("/applications") ? "Applications" : "Dashboard"}</h1>
           </div>
           <div className="dashboard-topbar__user">
             <span>{user?.name || "Welcome"}</span>

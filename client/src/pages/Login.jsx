@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Alert from "../components/common/Alert.jsx";
 import Button from "../components/common/Button.jsx";
+import GoogleSignInButton from "../components/common/GoogleSignInButton.jsx";
 import InputField from "../components/common/InputField.jsx";
 import PasswordField from "../components/common/PasswordField.jsx";
 import AuthLayout from "../components/layout/AuthLayout.jsx";
@@ -23,6 +24,7 @@ export default function Login() {
   const navigate = useNavigate();
   const {
     login,
+    loginWithGoogle,
     sessionExpired,
     sessionError,
     clearSessionExpired,
@@ -80,6 +82,22 @@ export default function Login() {
       ...current,
       [name]: validateField(name, value),
     }));
+  }
+
+  async function handleGoogleCredential(credential) {
+    setServerError(null);
+
+    try {
+      await loginWithGoogle(credential);
+      clearSessionExpired();
+      navigate(getSafeReturnPath(location.state?.from), { replace: true });
+    } catch (error) {
+      setServerError(error.message || "Google sign-in failed. Please try again.");
+    }
+  }
+
+  function handleGoogleError(message) {
+    setServerError(message);
   }
 
   async function handleSubmit(event) {
@@ -200,6 +218,15 @@ export default function Login() {
           New to DevTrack? <Link to="/register">Create an account</Link>
         </p>
       </form>
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or</span>
+      </div>
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={handleGoogleError}
+        text="signin_with"
+      />
     </AuthLayout>
   );
 }

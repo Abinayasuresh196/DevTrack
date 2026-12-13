@@ -3,6 +3,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import authRoutes from "./routes/authRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 
 const app = express();
 const trustedOrigin =
@@ -79,6 +81,8 @@ app.get("/api/health", (request, response) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/applications", applicationRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use((request, response) => {
   response.status(404).json({
@@ -110,6 +114,14 @@ app.use((error, request, response, next) => {
         stack,
       }),
     );
+  }
+
+  // AI errors carry a safe, public message; everything else stays generic.
+  if (error?.name === "AIError") {
+    return response.status(statusCode).json({
+      success: false,
+      message: error.publicMessage,
+    });
   }
 
   response.status(statusCode).json({

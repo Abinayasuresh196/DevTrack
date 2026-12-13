@@ -44,3 +44,9 @@ export const loginSchema = z
     password: loginPasswordSchema,
   })
   .strict();
+
+export const googleCredentialSchema = z
+  .object({
+    credential: z.string().min(1).max(4096),
+  })
+  .strict();

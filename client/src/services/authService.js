@@ -22,3 +22,9 @@ export async function logoutUser() {
   resetSessionExpiryNotice();
   return response.data;
 }
+
+export async function googleSignInUser(credential) {
+  const response = await api.post("/auth/google", { credential });
+  resetSessionExpiryNotice();
+  return response.data.user;
+}

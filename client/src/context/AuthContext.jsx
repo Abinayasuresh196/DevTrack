@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   fetchCurrentUser,
+  googleSignInUser,
   loginUser,
   logoutUser,
   registerUser,
@@ -65,6 +66,24 @@ export default function AuthProvider({ children }) {
     };
   }, [checkSession]);
 
+  useEffect(() => {
+    function handlePageShow(event) {
+      if (!event.persisted) {
+        return;
+      }
+
+      hadAuthenticatedSession.current = false;
+      setUser(null);
+      setStatus("checking");
+      setSessionExpired(false);
+      setSessionError(null);
+      void checkSession();
+    }
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [checkSession]);
+
   useEffect(
     () =>
       subscribeToSessionExpiry(() => {
@@ -84,14 +103,14 @@ export default function AuthProvider({ children }) {
     [location.pathname, navigate],
   );
 
-  const login = useCallback(
-    async (credentials) => {
+  const completeSignIn = useCallback(
+    async (requestSignIn) => {
       setNotice(null);
       setSessionError(null);
 
       try {
         const authenticatedUser =
-          (await loginUser(credentials)) ?? (await fetchCurrentUser());
+          (await requestSignIn()) ?? (await fetchCurrentUser());
 
         if (!authenticatedUser) {
           const error = new Error(
@@ -121,6 +140,16 @@ export default function AuthProvider({ children }) {
       }
     },
     [],
+  );
+
+  const login = useCallback(
+    (credentials) => completeSignIn(() => loginUser(credentials)),
+    [completeSignIn],
+  );
+
+  const loginWithGoogle = useCallback(
+    (credential) => completeSignIn(() => googleSignInUser(credential)),
+    [completeSignIn],
   );
 
   const register = useCallback(async (registrationData) => {
@@ -166,6 +195,7 @@ export default function AuthProvider({ children }) {
       notice,
       isLoggingOut,
       login,
+      loginWithGoogle,
       register,
       logout,
       checkSession,
@@ -180,6 +210,7 @@ export default function AuthProvider({ children }) {
       notice,
       isLoggingOut,
       login,
+      loginWithGoogle,
       register,
       logout,
       checkSession,
