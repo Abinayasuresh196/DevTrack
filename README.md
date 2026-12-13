@@ -159,7 +159,7 @@ Copy-Item client\.env.example client\.env
 
 Edit the two local `.env` files on your machine only. Never commit or share their contents. Environment variable names:
 
-- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`, and for AI Job Match `GEMINI_API_KEY`, `GEMINI_MODEL` (primary model) and `GEMINI_FALLBACK_MODEL` (tried once if the primary returns 429, 500 or 503) and optional `GEMINI_TIMEOUT_MS` (per-request timeout; defaults to 15000). Names only: set the values in your local `server/.env`; model names are never hard-coded.
+- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`, and for AI Job Match `GEMINI_API_KEY`, `GEMINI_MODEL` (primary model) and `GEMINI_FALLBACK_MODEL` (tried once if the primary returns 429, 500 or 503) and optional `GEMINI_TIMEOUT_MS` (per-request timeout; defaults to 15000), and optional `AI_RATE_LIMIT_MAX` (AI requests per user per window; defaults to 30) and `AI_RATE_LIMIT_WINDOW_MINUTES` (window length; defaults to 15). Invalid values (non-numeric, zero, negative) fall back to the defaults. Names only: set the values in your local `server/.env`; model names are never hard-coded.
 - **Client:** `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`.
 
 `MONGODB_URI` must point to the owner-provided Atlas database. Generate a long random `JWT_SECRET`. Set `CORS_ORIGIN` and `CLIENT_URL` to the exact client origin, normally `http://localhost:5173`. Set `VITE_API_URL` to `http://localhost:5000/api`. The Google client ID is public configuration; use the same OAuth web client ID for `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`. No Google client secret is needed by this ID-token verification flow.

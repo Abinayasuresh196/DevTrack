@@ -17,7 +17,7 @@ router.post("/job-match", aiRateLimiter, jobMatch);
 router.post("/interview/questions", aiRateLimiter, interviewQuestions);
 router.post("/interview/evaluate", aiRateLimiter, interviewEvaluate);
 // A live interview makes one AI call per answer plus a report, so it gets its own, larger
-// per-user budget (40 per 15 minutes) instead of sharing the 10-per-15-minute limit.
+// fixed per-user budget (40 per window) instead of the configurable AI_RATE_LIMIT_MAX limit.
 const liveRateLimiter = createAiRateLimiter({ limit: 40 });
 router.post("/interview/live/next", liveRateLimiter, liveNext);
 router.post("/interview/live/report", liveRateLimiter, liveReport);

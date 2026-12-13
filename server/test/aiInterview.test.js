@@ -377,13 +377,19 @@ test("unauthenticated requests to the interview routes get 401 and never reach t
   assert.equal(calls.length, 0);
 });
 
-test("the shared AI rate limiter returns 429 on the interview routes after the limit", async () => {
+test("the shared AI rate limiter returns 429 on the interview routes after the limit", async (t) => {
+  const previousMax = process.env.AI_RATE_LIMIT_MAX;
+  process.env.AI_RATE_LIMIT_MAX = "2";
+  t.after(() => {
+    if (previousMax === undefined) delete process.env.AI_RATE_LIMIT_MAX;
+    else process.env.AI_RATE_LIMIT_MAX = previousMax;
+  });
   const { createAiRateLimiter } = await import("../src/middleware/aiRateLimiter.js");
   mockFetch(() => geminiReply(validEvaluation));
   const app = express();
   app.use(express.json());
   app.use((request, response, next) => { request.userId = USER; next(); });
-  const limiter = createAiRateLimiter({ limit: 2 });
+  const limiter = createAiRateLimiter();
   app.post("/interview/evaluate", limiter, interviewEvaluate);
   app.use((error, request, response, next) => response.status(error.statusCode ?? 500).json({ message: error.publicMessage }));
   await withServer(app, async (base) => {

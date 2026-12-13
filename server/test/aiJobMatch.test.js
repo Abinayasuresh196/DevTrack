@@ -13,7 +13,7 @@ import { generateValidated } from "../src/services/ai/jsonGuard.js";
 import { analyzeJobMatch, listAnalyses } from "../src/services/ai/jobMatchService.js";
 import { cacheClear, cacheSize, cacheSet, hashInput } from "../src/services/ai/cache.js";
 import { sanitizeText } from "../src/services/ai/sanitize.js";
-import { createAiRateLimiter } from "../src/middleware/aiRateLimiter.js";
+import { createAiRateLimiter, getAiRateLimitConfig } from "../src/middleware/aiRateLimiter.js";
 import { jobMatchRequestSchema, jobMatchResultSchema } from "../src/validators/aiValidators.js";
 
 const USER = "507f191e810c19729de860ea";
@@ -292,10 +292,28 @@ test("cache is bounded and evicts the oldest entry", () => {
   assert.equal(cacheSize(), 3);
 });
 
-test("AI rate limiter returns 429 after the limit", async () => {
+test("AI rate limit config uses env values and ignores invalid ones", () => {
+  assert.deepEqual(getAiRateLimitConfig({}), { limit: 30, windowMs: 15 * 60 * 1000 });
+  assert.deepEqual(getAiRateLimitConfig({ AI_RATE_LIMIT_MAX: "5", AI_RATE_LIMIT_WINDOW_MINUTES: "2" }), { limit: 5, windowMs: 2 * 60 * 1000 });
+  for (const bad of ["", "abc", "0", "-3", "1.5", "NaN", "Infinity", "1e3"]) {
+    assert.deepEqual(
+      getAiRateLimitConfig({ AI_RATE_LIMIT_MAX: bad, AI_RATE_LIMIT_WINDOW_MINUTES: bad }),
+      { limit: 30, windowMs: 15 * 60 * 1000 },
+      `value ${JSON.stringify(bad)}`,
+    );
+  }
+});
+
+test("AI rate limiter returns 429 after the limit set by AI_RATE_LIMIT_MAX", async (t) => {
+  const previous = process.env.AI_RATE_LIMIT_MAX;
+  process.env.AI_RATE_LIMIT_MAX = "2";
+  t.after(() => {
+    if (previous === undefined) delete process.env.AI_RATE_LIMIT_MAX;
+    else process.env.AI_RATE_LIMIT_MAX = previous;
+  });
   const app = express();
   app.use((request, response, next) => { request.userId = USER; next(); });
-  app.post("/ai", createAiRateLimiter({ limit: 2 }), (request, response) => response.json({ ok: true }));
+  app.post("/ai", createAiRateLimiter(), (request, response) => response.json({ ok: true }));
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
