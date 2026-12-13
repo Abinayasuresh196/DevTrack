@@ -5,6 +5,8 @@ import helmet from "helmet";
 import authRoutes from "./routes/authRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+import { requireAuth } from "./middleware/authMiddleware.js";
+import { aiJobMatchBodyParser } from "./middleware/aiBodyParser.js";
 
 const app = express();
 const trustedOrigin =
@@ -40,6 +42,8 @@ function sanitizeErrorText(value, request) {
 app.use(helmet());
 app.use(cors({ origin: trustedOriginUrl, credentials: true }));
 app.use(cookieParser());
+// Only signed-in users may send the larger (PDF) body, and only to this route.
+app.use("/api/ai/job-match", requireAuth, aiJobMatchBodyParser);
 app.use(express.json());
 
 app.use((request, response, next) => {

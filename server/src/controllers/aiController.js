@@ -17,7 +17,7 @@ function validationError(response, issues) {
 export async function jobMatch(request, response, next) {
   const parsed = jobMatchRequestSchema.safeParse(request.body);
   if (!parsed.success) return validationError(response, parsed.error.issues);
-  const { resumeText, applicationId } = parsed.data;
+  const { resumeText, resumePdfBase64, applicationId } = parsed.data;
   let { jobDescription } = parsed.data;
 
   try {
@@ -38,6 +38,7 @@ export async function jobMatch(request, response, next) {
     const { result, cached, analysis } = await analyzeJobMatch({
       userId: request.userId,
       resumeText,
+      resumePdfBase64,
       jobDescription,
       applicationId,
     });
@@ -55,14 +56,16 @@ export async function analyses(request, response, next) {
   const parsed = analysesQuerySchema.safeParse(request.query);
   if (!parsed.success) return validationError(response, parsed.error.issues);
   try {
-    const application = await getApplication(request.userId, parsed.data.applicationId);
-    if (!application) {
-      return response.status(404).json({ success: false, message: "Application not found" });
+    if (parsed.data.applicationId) {
+      const application = await getApplication(request.userId, parsed.data.applicationId);
+      if (!application) {
+        return response.status(404).json({ success: false, message: "Application not found" });
+      }
     }
     const rows = await listAnalyses(request.userId, parsed.data.applicationId);
     return response.status(200).json({
       success: true,
-      data: rows.map((row) => ({ id: row._id, result: row.result, createdAt: row.createdAt })),
+      data: rows.map((row) => ({ id: row._id, applicationId: row.application ?? null, result: row.result, createdAt: row.createdAt })),
     });
   } catch (error) {
     return next(error);

@@ -1,19 +1,29 @@
-import { aiErrors } from "./errors.js";
+import { AIError, aiErrors } from "./errors.js";
 
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-// Used only when GEMINI_MODEL is not set. Prefer setting GEMINI_MODEL explicitly.
-const FALLBACK_MODEL = "gemini-2.5-flash";
-export const GEMINI_TIMEOUT_MS = 20000;
+export const GEMINI_TIMEOUT_MS = 15000;
+const FALLBACK_STATUSES = new Set([429, 500, 503]);
 
-/**
- * Send a prompt to Gemini in JSON mode and return the raw text of the answer.
- * The key and prompt are never logged; every failure becomes an AIError.
- */
-export async function generateJsonText({ prompt, timeoutMs = GEMINI_TIMEOUT_MS }) {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) throw aiErrors.missingKey();
+function parseModelJson(text) {
+  const trimmed = String(text ?? "").trim();
+  // Tolerate a fenced ```json block, which some models add despite JSON mode.
+  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return JSON.parse(unfenced);
+  } catch {
+    throw aiErrors.badOutput();
+  }
+}
 
-  const model = process.env.GEMINI_MODEL?.trim() || FALLBACK_MODEL;
+function buildParts(prompt, pdfBase64) {
+  const parts = [];
+  // The PDF part goes before the text prompt that describes it.
+  if (pdfBase64) parts.push({ inline_data: { mime_type: "application/pdf", data: pdfBase64 } });
+  parts.push({ text: prompt });
+  return parts;
+}
+
+async function requestModel({ model, apiKey, prompt, pdfBase64, timeoutMs }) {
   const url = `${API_BASE}/${encodeURIComponent(model)}:generateContent`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -24,7 +34,7 @@ export async function generateJsonText({ prompt, timeoutMs = GEMINI_TIMEOUT_MS }
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: buildParts(prompt, pdfBase64) }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
       signal: controller.signal,
@@ -36,19 +46,49 @@ export async function generateJsonText({ prompt, timeoutMs = GEMINI_TIMEOUT_MS }
     clearTimeout(timer);
   }
 
-  if (response.status === 429) throw aiErrors.quota();
-  if (!response.ok) throw aiErrors.upstream();
+  if (!response.ok) {
+    // The response body is deliberately never read or echoed: it may mention the key.
+    let error;
+    if (response.status === 429) error = aiErrors.quota();
+    else if ([400, 401, 403].includes(response.status)) error = aiErrors.upstreamAuth();
+    else error = aiErrors.upstream();
+    error.upstreamStatus = response.status;
+    throw error;
+  }
 
   let payload;
   try {
     payload = await response.json();
   } catch {
-    throw aiErrors.upstream();
+    throw aiErrors.badOutput();
   }
-
   const text = payload?.candidates?.[0]?.content?.parts
     ?.map((part) => (typeof part?.text === "string" ? part.text : ""))
     .join("");
-  if (!text) throw aiErrors.upstream();
-  return text;
+  if (!text) throw aiErrors.badOutput();
+  return parseModelJson(text);
+}
+
+/**
+ * Send a prompt to Gemini in JSON mode and return the parsed JSON.
+ * The primary model comes from GEMINI_MODEL; if it answers 429/500/503, GEMINI_FALLBACK_MODEL
+ * is tried once. The key and prompt are never logged; every failure becomes an AIError.
+ */
+export async function callGemini({ prompt, pdfBase64, timeoutMs = GEMINI_TIMEOUT_MS }) {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const primary = process.env.GEMINI_MODEL?.trim();
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
+  if (!apiKey || !primary) throw aiErrors.missingKey();
+
+  try {
+    return await requestModel({ model: primary, apiKey, prompt, pdfBase64, timeoutMs });
+  } catch (error) {
+    const canFallback =
+      error instanceof AIError &&
+      FALLBACK_STATUSES.has(error.upstreamStatus) &&
+      fallback &&
+      fallback !== primary;
+    if (!canFallback) throw error;
+  }
+  return requestModel({ model: fallback, apiKey, prompt, pdfBase64, timeoutMs });
 }

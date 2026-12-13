@@ -16,6 +16,6 @@ const aiAnalysisSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-aiAnalysisSchema.index({ user: 1, type: 1, createdAt: -1 });
+aiAnalysisSchema.index({ user: 1, application: 1, createdAt: -1 });
 
 export default mongoose.model("AIAnalysis", aiAnalysisSchema);

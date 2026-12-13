@@ -1,19 +1,18 @@
 import { createHash } from "node:crypto";
 
-const DEFAULT_TTL_MS = 10 * 60 * 1000;
-const DEFAULT_MAX_ENTRIES = 200;
+const DEFAULT_TTL_MS = 60 * 60 * 1000;
+const DEFAULT_MAX_ENTRIES = 100;
 
 const store = new Map();
 
-export function normalizeInput(value) {
-  return String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-/** SHA-256 of user id + normalized parts, so one user never reads another's entry. */
+/** SHA-256 of user id + parts, so one user never reads another's entry. */
 export function hashInput(userId, ...parts) {
   const hash = createHash("sha256");
   hash.update(String(userId));
-  for (const part of parts) hash.update("\u0000" + normalizeInput(part));
+  for (const part of parts) {
+    hash.update("\u0000");
+    hash.update(Buffer.isBuffer(part) ? part : String(part ?? ""));
+  }
   return hash.digest("hex");
 }
 
