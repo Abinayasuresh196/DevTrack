@@ -29,6 +29,7 @@ DevTrack is a job and internship application management system for students and 
 - Search by company or role, status/date filters, whitelisted sorting, and pagination.
 - Dashboard API statistics from stored applications: status totals, six-month trend, upcoming interviews and deadlines, and recent activity.
 - Client routes and interfaces for application list, forms, details, and a statistics dashboard.
+- AI Job Match (Gemini, server-side key): an "Analyze match" panel on the application detail page gives an estimated match score, skill and keyword gaps, and suggestions from the resume and job text the user pastes. Emails and phone numbers are removed before sending. Results are estimates and suggestions, not guarantees of selection or employment.
 
 The Applications API and dashboard UI were exercised end to end in a real Chrome browser against the local client and server; results, including defects found and fixed, are listed under **Testing**.
 
@@ -123,6 +124,9 @@ The local API base is `http://localhost:5000/api`. Protected routes require the 
 | `GET` | `/applications/:id` | Yes | Read one owned application. |
 | `PATCH` | `/applications/:id` | Yes | Partially update an owned application, including status. |
 | `DELETE` | `/applications/:id` | Yes | Delete an owned application. |
+
+| `POST` | `/ai/job-match` | Yes | Compare pasted `resumeText` (max 15000) with `jobDescription` (max 10000, may default to the application's) and optional owned `applicationId`. Returns an estimated score and suggestions; saved per user. AI rate-limited. Errors: 400, 404, 429, 502, 503, 504. |
+| `GET` | `/ai/analyses?applicationId=` | Yes | The signed-in user's saved job-match analyses for an owned application, newest first. |
 
 Malformed application IDs return 400. An absent record and a record belonging to another user both return 404.
 
@@ -229,6 +233,12 @@ Defects found in this pass and fixed:
 - The status chart's screen-reader summary omitted the Wishlist and Withdrawn statuses.
 - The top bar said "Dashboard" on application pages, the filter card had no padding, and the sign-in side panel still said application tracking was "coming soon".
 
+AI Job Match verification (Stage 1):
+
+- `npm --prefix server test`: **46 passed, 0 failed** (16 new AI tests with a mocked `fetch`: valid response, invalid input, missing key, timeout, upstream errors, malformed JSON with one retry, schema-invalid output, score clamping, cache hit and bounds, rate limit, ownership 404, analyses scoping, sanitizer). No real Gemini call is made by the tests.
+- `npm --prefix client run lint`: **passed**. `npm --prefix client run build`: **passed**.
+- Not verified: the Analyze match panel in a real browser, and any real Gemini call (no API key was configured in this pass).
+
 Not verified:
 
 - The status-change failure was simulated with the browser's offline mode; the real server was not stopped during the test.
@@ -291,6 +301,7 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - Application tracking supports the implemented fields and status workflow; there is no document upload, reminder delivery, or calendar integration.
 - Google sign-in depends on owner-configured Google OAuth consent/origin settings and credentials. It was verified manually by the owner with a real Google account; the automated browser run only confirmed that the button renders.
 - The login rate limit is in-memory and intended for this small internship project, not horizontally scaled production traffic.
+- AI Job Match: the response cache and the AI rate limiter are in-memory and per process, so they reset on restart and are not shared across instances. Scores are model estimates and may vary between runs; resume text must be pasted (no file upload). A real Gemini call has not been verified; it needs an owner-configured `GEMINI_API_KEY` and `GEMINI_MODEL`.
 
 ## Future enhancements
 

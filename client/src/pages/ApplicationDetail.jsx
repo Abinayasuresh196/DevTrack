@@ -4,6 +4,7 @@ import Alert from "../components/common/Alert.jsx";
 import Card from "../components/common/Card.jsx";
 import EmptyState from "../components/common/EmptyState.jsx";
 import Loader from "../components/common/Loader.jsx";
+import JobMatchPanel from "../components/applications/JobMatchPanel.jsx";
 import StatusBadge from "../components/applications/StatusBadge.jsx";
 import DashboardLayout from "../components/layout/DashboardLayout.jsx";
 import useAuth from "../hooks/useAuth.js";
@@ -69,6 +70,9 @@ export default function ApplicationDetail() {
           <section><h3>Job description</h3><p className="application-detail__text">{application.jobDescription || "No description added."}</p></section>
           <section><h3>Notes</h3><p className="application-detail__text">{application.notes || "No notes added."}</p></section>
         </Card>
+      )}
+      {application && (
+        <JobMatchPanel applicationId={id} defaultJobDescription={application.jobDescription ?? ""} />
       )}
     </DashboardLayout>
   );
