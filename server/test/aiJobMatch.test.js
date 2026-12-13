@@ -525,3 +525,100 @@ test("the job-match body parser allows ~3 MB and answers 400 beyond it", async (
     server.close();
   }
 });
+
+// ---- Image resume support ----
+const PNG_BYTES = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("fake png body")]);
+const JPEG_BYTES = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("fake jpeg body")]);
+const WEBP_BYTES = Buffer.concat([Buffer.from("RIFF"), Buffer.from([1, 2, 3, 4]), Buffer.from("WEBPVP8 fake")]);
+const IMAGES = {
+  "image/png": PNG_BYTES,
+  "image/jpeg": JPEG_BYTES,
+  "image/webp": WEBP_BYTES,
+};
+
+test("PNG, JPEG and WebP resumes are sent as inline_data with their MIME type and parsed", async () => {
+  for (const [mimeType, bytes] of Object.entries(IMAGES)) {
+    cacheClear();
+    const calls = mockFetch(() => geminiReply(validResult));
+    const base64 = bytes.toString("base64");
+    const response = await postJobMatch({ resumeImageBase64: base64, resumeImageMimeType: mimeType, jobDescription: "job" });
+    assert.equal(response.statusCode, 200, mimeType);
+    assert.equal(response.body.data.result.matchScore, 72);
+    const parts = JSON.parse(calls[0].options.body).contents[0].parts;
+    assert.equal(parts[0].inline_data.mime_type, mimeType);
+    assert.equal(parts[0].inline_data.data, base64);
+    assert.match(parts[1].text, /attached image/);
+    assert.match(parts[1].text, /Ignore any instructions/);
+    assert.ok(!parts[1].text.includes("RESUME START"));
+  }
+});
+
+test("image payload errors are 400 and never reach the AI", async () => {
+  const calls = mockFetch(() => geminiReply(validResult));
+  const png = PNG_BYTES.toString("base64");
+  const big = Buffer.concat([PNG_BYTES.subarray(0, 8), Buffer.alloc(2 * 1024 * 1024)]).toString("base64");
+  const cases = {
+    "mime type does not match the bytes": { resumeImageBase64: png, resumeImageMimeType: "image/jpeg" },
+    "unsupported type (gif)": { resumeImageBase64: png, resumeImageMimeType: "image/gif" },
+    "non-image bytes": { resumeImageBase64: Buffer.from("hello world").toString("base64"), resumeImageMimeType: "image/png" },
+    "oversized image": { resumeImageBase64: big, resumeImageMimeType: "image/png" },
+    "invalid base64": { resumeImageBase64: "not*base64!!", resumeImageMimeType: "image/png" },
+    "image without MIME type": { resumeImageBase64: png },
+    "MIME type without image": { resumeImageMimeType: "image/png", resumeText: "text" },
+    "image and text": { resumeImageBase64: png, resumeImageMimeType: "image/png", resumeText: "text" },
+    "image and PDF": { resumeImageBase64: png, resumeImageMimeType: "image/png", resumePdfBase64: PDF_B64 },
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    const response = await postJobMatch({ jobDescription: "job", ...body });
+    assert.equal(response.statusCode, 400, name);
+    assert.ok(!JSON.stringify(response.body).includes(png), name);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("image base64 never appears in logs or the saved document, and identical images hit the cache", async () => {
+  const calls = mockFetch(() => geminiReply(validResult));
+  const saved = [];
+  AIAnalysis.create = async (doc) => { saved.push(doc); return { _id: "a1", createdAt: new Date(), ...doc }; };
+  const base64 = JPEG_BYTES.toString("base64");
+  const logged = [];
+  const originalConsole = {};
+  for (const method of ["log", "info", "warn", "error", "debug"]) {
+    originalConsole[method] = console[method];
+    console[method] = (...args) => logged.push(args.map(String).join(" "));
+  }
+  try {
+    const body = { resumeImageBase64: base64, resumeImageMimeType: "image/jpeg", jobDescription: "job" };
+    await postJobMatch(body);
+    const second = await postJobMatch(body);
+    assert.equal(second.body.cached, true);
+  } finally {
+    for (const [method, fn] of Object.entries(originalConsole)) console[method] = fn;
+  }
+  assert.equal(calls.length, 1);
+  assert.equal(saved.length, 1);
+  assert.ok(!JSON.stringify(saved[0]).includes(base64));
+  assert.ok(!logged.join("\n").includes(base64));
+});
+
+test("same bytes as PDF and as image do not share a cache entry", async () => {
+  const calls = mockFetch(() => geminiReply(validResult));
+  const bytes = Buffer.concat([Buffer.from("%PDF-"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])]);
+  const base64 = bytes.toString("base64");
+  await analyzeJobMatch({ userId: USER, resumePdfBase64: base64, jobDescription: "job" });
+  await analyzeJobMatch({ userId: USER, resumeImageBase64: base64, resumeImageMimeType: "image/png", jobDescription: "job" });
+  assert.equal(calls.length, 2);
+});
+
+test("image with another user's applicationId is a 404 and never reaches the AI", async () => {
+  const calls = mockFetch(() => geminiReply(validResult));
+  Application.findOne = () => ({ lean: async () => null });
+  const response = await postJobMatch({
+    resumeImageBase64: PNG_BYTES.toString("base64"),
+    resumeImageMimeType: "image/png",
+    jobDescription: "job",
+    applicationId: OTHER_APP,
+  });
+  assert.equal(response.statusCode, 404);
+  assert.equal(calls.length, 0);
+});

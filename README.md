@@ -245,7 +245,7 @@ Not verified:
 - Google sign-in was verified manually by the owner with a real Google account; the automated browser run only confirmed that the button renders on login and register.
 - Production deployment behavior.
 
-### AI Job Match: PDF resume
+### AI Job Match: PDF and image resume
 
 The "Analyze match" panel has a **Resume source** choice: paste text, or upload a PDF.
 
@@ -253,6 +253,7 @@ The "Analyze match" panel has a **Resume source** choice: paste text, or upload 
 - **Limits:** PDF up to 2 MB decoded, enforced in the browser and on the server (valid base64, decoded size, and the `%PDF-` signature; otherwise 400). Only `POST /ai/job-match` accepts the larger JSON body (3 MB), and only for signed-in users; every other route keeps the default limit. Scanned/image-only PDFs may give poor results.
 - **Storage:** the PDF and its base64 are never saved or logged. The cache key and the stored `inputHash` are a SHA-256 of user id, PDF bytes, job description and application id (hash only) plus the result.
 - **Privacy trade-off:** email and phone stripping applies to pasted text only. A PDF is sent to Google's Gemini API as is, so its contact details are not removed. On the free tier Google may use prompts to improve its products; do not upload real personal data while testing.
+- **Images:** PNG, JPEG or WebP (same 2 MB limit) are sent as `resumeImageBase64` plus `resumeImageMimeType`. The server checks the file's magic bytes against the declared type and sends it to Gemini as `inline_data`. Exactly one of text, PDF or image is allowed. Image text is read by Gemini itself (no OCR library); photos with small or blurry text may score poorly. The same storage and privacy rules apply, and the same hash-only storage.
 - **Errors:** wrong type, bad base64 or too large gives 400. If Gemini cannot read the PDF or returns unusable output, the existing 502 path is used.
 
 ## Security notes

@@ -15,15 +15,15 @@ function parseModelJson(text) {
   }
 }
 
-function buildParts(prompt, pdfBase64) {
+function buildParts(prompt, file) {
   const parts = [];
-  // The PDF part goes before the text prompt that describes it.
-  if (pdfBase64) parts.push({ inline_data: { mime_type: "application/pdf", data: pdfBase64 } });
+  // The PDF or image part goes before the text prompt that describes it.
+  if (file?.base64) parts.push({ inline_data: { mime_type: file.mimeType, data: file.base64 } });
   parts.push({ text: prompt });
   return parts;
 }
 
-async function requestModel({ model, apiKey, prompt, pdfBase64, timeoutMs }) {
+async function requestModel({ model, apiKey, prompt, file, timeoutMs }) {
   const url = `${API_BASE}/${encodeURIComponent(model)}:generateContent`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -34,7 +34,7 @@ async function requestModel({ model, apiKey, prompt, pdfBase64, timeoutMs }) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: buildParts(prompt, pdfBase64) }],
+        contents: [{ role: "user", parts: buildParts(prompt, file) }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
       signal: controller.signal,
@@ -74,14 +74,14 @@ async function requestModel({ model, apiKey, prompt, pdfBase64, timeoutMs }) {
  * The primary model comes from GEMINI_MODEL; if it answers 429/500/503, GEMINI_FALLBACK_MODEL
  * is tried once. The key and prompt are never logged; every failure becomes an AIError.
  */
-export async function callGemini({ prompt, pdfBase64, timeoutMs = GEMINI_TIMEOUT_MS }) {
+export async function callGemini({ prompt, file, timeoutMs = GEMINI_TIMEOUT_MS }) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const primary = process.env.GEMINI_MODEL?.trim();
   const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
   if (!apiKey || !primary) throw aiErrors.missingKey();
 
   try {
-    return await requestModel({ model: primary, apiKey, prompt, pdfBase64, timeoutMs });
+    return await requestModel({ model: primary, apiKey, prompt, file, timeoutMs });
   } catch (error) {
     const canFallback =
       error instanceof AIError &&
@@ -90,5 +90,5 @@ export async function callGemini({ prompt, pdfBase64, timeoutMs = GEMINI_TIMEOUT
       fallback !== primary;
     if (!canFallback) throw error;
   }
-  return requestModel({ model: fallback, apiKey, prompt, pdfBase64, timeoutMs });
+  return requestModel({ model: fallback, apiKey, prompt, file, timeoutMs });
 }

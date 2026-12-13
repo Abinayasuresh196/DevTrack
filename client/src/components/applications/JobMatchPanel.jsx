@@ -6,14 +6,16 @@ import { analyzeJobMatch, listJobMatchAnalyses } from "../../services/aiService.
 
 const RESUME_MAX = 6000;
 const JOB_MAX = 6000;
-const PDF_MAX_BYTES = 2 * 1024 * 1024;
+const FILE_MAX_BYTES = 2 * 1024 * 1024;
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const FILE_ACCEPT = ["application/pdf", ...IMAGE_TYPES].join(",");
 
 function formatSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 // Resolves with the raw base64 (no "data:...;base64," prefix).
-function readPdfAsBase64(file) {
+function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -125,19 +127,18 @@ export default function JobMatchPanel({ applicationId, defaultJobDescription = "
     setPdfError("");
     setPdf(null);
     if (!file) return;
-    const looksLikePdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!looksLikePdf || (file.type && file.type !== "application/pdf")) {
-      setPdfError("Choose a PDF file (application/pdf).");
+    if (file.type !== "application/pdf" && !IMAGE_TYPES.includes(file.type)) {
+      setPdfError("Choose a PDF, PNG, JPEG or WebP file.");
       event.target.value = "";
       return;
     }
-    if (file.size > PDF_MAX_BYTES) {
-      setPdfError(`That PDF is ${formatSize(file.size)}. The maximum size is 2 MB.`);
+    if (file.size > FILE_MAX_BYTES) {
+      setPdfError(`That file is ${formatSize(file.size)}. The maximum size is 2 MB.`);
       event.target.value = "";
       return;
     }
     try {
-      setPdf({ name: file.name, size: file.size, base64: await readPdfAsBase64(file) });
+      setPdf({ name: file.name, size: file.size, type: file.type, base64: await readFileAsBase64(file) });
     } catch (readError) {
       setPdfError(readError.message);
       event.target.value = "";
@@ -148,7 +149,7 @@ export default function JobMatchPanel({ applicationId, defaultJobDescription = "
     event.preventDefault();
     setError("");
     if (source === "pdf" && !pdf) {
-      setError("Choose a resume PDF first.");
+      setError("Choose a resume PDF or image first.");
       return;
     }
     if (source === "text" && !resumeText.trim()) {
@@ -163,7 +164,9 @@ export default function JobMatchPanel({ applicationId, defaultJobDescription = "
     try {
       const data = await analyzeJobMatch(
         source === "pdf"
-          ? { resumePdfBase64: pdf.base64, jobDescription, applicationId }
+          ? pdf.type === "application/pdf"
+            ? { resumePdfBase64: pdf.base64, jobDescription, applicationId }
+            : { resumeImageBase64: pdf.base64, resumeImageMimeType: pdf.type, jobDescription, applicationId }
           : { resumeText, jobDescription, applicationId },
       );
       setCurrent(data.result);
@@ -196,7 +199,7 @@ export default function JobMatchPanel({ applicationId, defaultJobDescription = "
               </label>
               <label className="jm-source__option">
                 <input type="radio" name="resume-source" value="pdf" checked={source === "pdf"} onChange={() => setSource("pdf")} />
-                <span>Upload PDF</span>
+                <span>Upload PDF or image</span>
               </label>
             </fieldset>
             {source === "text" ? (
@@ -218,20 +221,20 @@ export default function JobMatchPanel({ applicationId, defaultJobDescription = "
               </>
             ) : (
               <div className="jm-pdf">
-                <label className="jm-label" htmlFor="job-match-pdf">Resume PDF</label>
+                <label className="jm-label" htmlFor="job-match-pdf">Resume file</label>
                 <input
                   id="job-match-pdf"
                   ref={fileInputRef}
                   className="jm-file"
                   type="file"
-                  accept="application/pdf"
+                  accept={FILE_ACCEPT}
                   disabled={loading}
                   aria-describedby="job-match-pdf-hint job-match-pdf-error"
                   onChange={handleFileChange}
                 />
                 <p id="job-match-pdf-hint" className="jm-hint">
-                  PDF only, up to 2 MB. The PDF is sent to Google&apos;s Gemini API. Do not upload real personal
-                  data while testing on the free tier.
+                  PDF, PNG, JPEG or WebP, up to 2 MB. The file is sent to Google&apos;s Gemini API. Do not upload real
+                  personal data while testing on the free tier.
                 </p>
                 <div id="job-match-pdf-error" className="jm-file-error" role="status" aria-live="polite">
                   {pdfError}
