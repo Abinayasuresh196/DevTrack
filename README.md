@@ -30,6 +30,8 @@ DevTrack is a job and internship application management system for students and 
 - Dashboard API statistics from stored applications: status totals, six-month trend, upcoming interviews and deadlines, and recent activity.
 - Client routes and interfaces for application list, forms, details, and a statistics dashboard.
 - AI Job Match (Gemini, server-side key): an "Analyze match" panel on the application detail page gives an estimated match score, skill and keyword gaps, and suggestions from the resume and job text the user pastes. Emails and phone numbers are removed before sending. Results are estimates and suggestions, not guarantees of selection or employment.
+- AI Interview Preparation (Gemini, server-side key): the **Interview prep** page generates technical, HR and scenario questions (3 to 5 each, with suggested answers) from a job role, skills, experience level and an optional job description or owned application. Each question has a practice box that returns a score out of 10, strengths, improvements and a stronger sample answer. Output is AI-generated and can be wrong.
+- Mock interview and communication test: the **Mock interview** page runs a live, one-question-at-a-time interview (3 to 8 questions, follow-ups on vague answers). Answers can be spoken (browser speech recognition, questions can be read aloud) or typed. It ends with a report: overall, technical and communication scores, clarity and STAR-structure feedback, filler-word count and speaking pace, and per-answer feedback. The **Communication test** page gives four workplace scenarios scored for clarity, tone and grammar.
 
 The Applications API and dashboard UI were exercised end to end in a real Chrome browser against the local client and server; results, including defects found and fixed, are listed under **Testing**.
 
@@ -126,7 +128,13 @@ The local API base is `http://localhost:5000/api`. Protected routes require the 
 | `DELETE` | `/applications/:id` | Yes | Delete an owned application. |
 
 | `POST` | `/ai/job-match` | Yes | Compare pasted `resumeText` (max 6000) with `jobDescription` (max 6000, may default to the owned application's) and an optional `applicationId` (404 if not yours). Returns `matchScore`, `summary`, `matchedSkills`, `missingSkills` and up to 5 `suggestions`, plus a `cached` flag; saved per user. Limited to 10 requests per 15 minutes per user. Errors: 400, 401, 404, 429, 502, 503. |
-| `GET` | `/ai/analyses?applicationId=` | Yes | The signed-in user's saved analyses (optionally for one owned application), newest first, at most 10. |
+| `GET` | `/ai/analyses?applicationId=&type=` | Yes | The signed-in user's saved analyses, newest first, at most 10. `applicationId` (must be owned) and `type` (`job-match` default, `interview-questions`, `interview-evaluation`, `interview-live-report` or `communication-evaluation`) are optional filters. |
+| `POST` | `/ai/interview/questions` | Yes | Body `jobRole` (2-100), `skills` (max 20, each 1-50), `experienceLevel` (`Fresher`, `Junior` or `Mid`), optional `jobDescription` (max 6000) and owned `applicationId` (404 otherwise; the description may default from it). Returns `{ technical, hr, scenario }`, each 3 to 5 `{ question, suggestedAnswer }`, with a top-level `cached` flag; saved as `interview-questions`. Shares the AI rate limit. Errors: 400, 401, 404, 429, 502, 503. |
+| `POST` | `/ai/interview/evaluate` | Yes | Body `question` (1-300), `answer` (1-4000), `jobRole` (2-100). Returns `{ score` (integer 1-10), `strengths` (max 5), `improvements` (max 5), `suggestedAnswer }`; saved as `interview-evaluation` with only a hash of the input (the answer text is not stored). Shares the AI rate limit. Errors: 400, 401, 429, 502, 503. |
+| `POST` | `/ai/interview/live/next` | Yes | Stateless interviewer turn. Body: the interview setup (`jobRole`, `experienceLevel`, `skills`, optional `jobDescription`, `totalQuestions` 3-8) and `history` (alternating `interviewer`/`candidate` turns, candidate answers max 2000 characters, optional `durationSec`). Returns `{ done, questionNumber, message, kind }`; `done: true` (no AI call) once every question is answered. Nothing is stored. Own limit of 40 requests per 15 minutes per user. Errors: 400, 401, 429, 502, 503. |
+| `POST` | `/ai/interview/live/report` | Yes | Same body; the history must end with a candidate answer. Returns `overallScore`, `technicalScore`, `communicationScore` (integers 1-10), `summary`, `clarityFeedback`, `structureFeedback`, `strengths`, `improvements`, `perAnswer`, and `metrics` (filler words, words per minute) computed by the server from the answer text. Saved as `interview-live-report` with a hash and the report only (no transcript). Same limit as above. |
+| `POST` | `/ai/communication/quiz` | Yes | Body `jobRole`, `experienceLevel`. Returns 3 to 5 workplace scenarios `{ kind, prompt, tips }`. Same limit as above. |
+| `POST` | `/ai/communication/evaluate` | Yes | Body `prompt`, `response` (max 2000), `jobRole`. Returns `score` (1-10), `clarity`, `tone`, `grammar`, `strengths`, `improvements`, `improvedVersion`; saved as `communication-evaluation` (hash and result only). Same limit as above. |
 
 Malformed application IDs return 400. An absent record and a record belonging to another user both return 404.
 
@@ -151,7 +159,7 @@ Copy-Item client\.env.example client\.env
 
 Edit the two local `.env` files on your machine only. Never commit or share their contents. Environment variable names:
 
-- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`, and for AI Job Match `GEMINI_API_KEY`, `GEMINI_MODEL` (primary model) and `GEMINI_FALLBACK_MODEL` (tried once if the primary returns 429, 500 or 503). Names only: set the values in your local `server/.env`; model names are never hard-coded.
+- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`, and for AI Job Match `GEMINI_API_KEY`, `GEMINI_MODEL` (primary model) and `GEMINI_FALLBACK_MODEL` (tried once if the primary returns 429, 500 or 503) and optional `GEMINI_TIMEOUT_MS` (per-request timeout; defaults to 15000). Names only: set the values in your local `server/.env`; model names are never hard-coded.
 - **Client:** `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`.
 
 `MONGODB_URI` must point to the owner-provided Atlas database. Generate a long random `JWT_SECRET`. Set `CORS_ORIGIN` and `CLIENT_URL` to the exact client origin, normally `http://localhost:5173`. Set `VITE_API_URL` to `http://localhost:5000/api`. The Google client ID is public configuration; use the same OAuth web client ID for `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`. No Google client secret is needed by this ID-token verification flow.
@@ -311,6 +319,20 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - **Testing performed:** _To be verified by the owner_ (automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
 - **Actual result:** _To be verified by the owner._
 
+### Activity 9: Mock interview, voice mode and communication test (draft, to be verified by the owner)
+- **Task given to Code0:** Add a live mock interview with follow-up questions, optional voice input and spoken questions, a final report with communication metrics, and a separate communication test.
+- **What Code0 helped with:** Four endpoints (`/ai/interview/live/next`, `/ai/interview/live/report`, `/ai/communication/quiz`, `/ai/communication/evaluate`) on the shared AI layer, server-side filler-word and pace metrics, a Web Speech API hook, the Mock interview and Communication test pages, and mocked-`fetch` tests.
+- **What I independently inspected/verified:** _To be verified by the owner._
+- **Testing performed:** _To be verified by the owner_ (automated tests mock `fetch`; no real Gemini call, microphone or browser run has been done for this entry).
+- **Actual result:** _To be verified by the owner._
+
+### Activity 8: AI Interview Preparation and answer evaluation (draft, to be verified by the owner)
+- **Task given to Code0:** Add interview question generation and answer evaluation on top of the existing AI layer, with validation, caching, rate limiting, ownership checks, a new protected page and tests.
+- **What Code0 helped with:** Two endpoints (`/ai/interview/questions`, `/ai/interview/evaluate`), Zod validators for requests and model output, the shared Gemini client, guard, sanitizer, cache, limiter and `AIAnalysis` model reused, the Interview prep page with expandable suggested answers and a practice box, and mocked-`fetch` tests.
+- **What I independently inspected/verified:** _To be verified by the owner._
+- **Testing performed:** _To be verified by the owner_ (the automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
+- **Actual result:** _To be verified by the owner._
+
 ### Activity 6: AI Job Match (draft, to be verified by the owner)
 - **Task given to Code0:** Add an "Analyze match" feature that sends pasted resume and job text to Gemini from the server and returns a score, skill gaps and suggestions, with validation, caching, rate limiting and tests.
 - **What Code0 helped with:** Gemini REST client with fallback model, Zod validation of model output with one retry, input sanitizing, in-memory cache and per-user rate limiter, `AIAnalysis` model and routes, the React panel, and mocked-`fetch` tests.
@@ -328,6 +350,10 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - The login rate limit is in-memory and intended for this small internship project, not horizontally scaled production traffic.
 - AI Job Match: the response cache and the AI rate limiter are in-memory and per process, so they reset on restart and are not shared across instances. Scores are model estimates and may vary between runs; resume text must be pasted (no file upload). A real Gemini call has not been verified; it needs an owner-configured `GEMINI_API_KEY` and `GEMINI_MODEL`.
 - AI Job Match limits: the free Gemini tier has rate and quota limits, and Google may use free-tier prompts to improve its products, so do not paste real personal data while testing. The server does no PDF parsing of its own: a resume is either pasted text or a PDF handed to Gemini (see AI Job Match: PDF resume). Pasted text is limited to 6000 characters each for resume and job description. Results are estimates, not guarantees.
+
+- AI Interview Preparation limits: the free Gemini tier can be slow (a request may take up to a minute) and is rate limited, and the 10-per-15-minutes AI limit is shared with Job Match. The question cache and the rate limiter are in-memory and reset on restart. Questions, scores and suggested answers are AI output and can be wrong or inconsistent between runs; an evaluation score is a rough guide, not a hiring prediction. Evaluations are not cached. Do not enter real personal data while testing; the text is sent to Google's Gemini API.
+
+- Mock interview limits: voice uses the browser's Web Speech API, which works best in Chrome and Edge, needs microphone permission, and in Chrome sends audio to Google's speech service; DevTrack itself never records or stores audio. Speech recognition often omits "um" and "uh", so the filler-word count is a lower bound, and the filler list is a simple word match ("like" can be a false positive). Pace needs voice answers of at least 5 seconds and 10 words. The interviewer and the scores are AI output and can be wrong or inconsistent; they are practice aids, not predictions. The interview is stateless: refreshing the page loses it, and only the final report (not the transcript) is saved. The live endpoints have their own in-memory limit of 40 requests per 15 minutes per user, which resets on restart.
 
 ## Future enhancements
 
