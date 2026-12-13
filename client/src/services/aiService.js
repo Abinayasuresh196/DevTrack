@@ -1,12 +1,17 @@
 import { api } from "./api.js";
 
-// AI calls can take longer than the default 15 s client timeout (server allows ~20 s per attempt, one retry).
+// AI calls can take longer than the default 15 s client timeout (server allows 15 s per attempt, a fallback model and one retry).
 const AI_TIMEOUT_MS = 60_000;
 
-export async function analyzeJobMatch({ resumeText, jobDescription, applicationId }) {
+export async function analyzeJobMatch({ resumeText, resumePdfBase64, jobDescription, applicationId }) {
   const response = await api.post(
     "/ai/job-match",
-    { resumeText, jobDescription: jobDescription || undefined, applicationId },
+    {
+      resumeText: resumePdfBase64 ? undefined : resumeText,
+      resumePdfBase64: resumePdfBase64 || undefined,
+      jobDescription: jobDescription || undefined,
+      applicationId,
+    },
     { timeout: AI_TIMEOUT_MS },
   );
   return response.data.data;

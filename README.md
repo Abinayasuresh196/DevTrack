@@ -125,8 +125,8 @@ The local API base is `http://localhost:5000/api`. Protected routes require the 
 | `PATCH` | `/applications/:id` | Yes | Partially update an owned application, including status. |
 | `DELETE` | `/applications/:id` | Yes | Delete an owned application. |
 
-| `POST` | `/ai/job-match` | Yes | Compare pasted `resumeText` (max 15000) with `jobDescription` (max 10000, may default to the application's) and optional owned `applicationId`. Returns an estimated score and suggestions; saved per user. AI rate-limited. Errors: 400, 404, 429, 502, 503, 504. |
-| `GET` | `/ai/analyses?applicationId=` | Yes | The signed-in user's saved job-match analyses for an owned application, newest first. |
+| `POST` | `/ai/job-match` | Yes | Compare pasted `resumeText` (max 6000) with `jobDescription` (max 6000, may default to the owned application's) and an optional `applicationId` (404 if not yours). Returns `matchScore`, `summary`, `matchedSkills`, `missingSkills` and up to 5 `suggestions`, plus a `cached` flag; saved per user. Limited to 10 requests per 15 minutes per user. Errors: 400, 401, 404, 429, 502, 503. |
+| `GET` | `/ai/analyses?applicationId=` | Yes | The signed-in user's saved analyses (optionally for one owned application), newest first, at most 10. |
 
 Malformed application IDs return 400. An absent record and a record belonging to another user both return 404.
 
@@ -151,7 +151,7 @@ Copy-Item client\.env.example client\.env
 
 Edit the two local `.env` files on your machine only. Never commit or share their contents. Environment variable names:
 
-- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`.
+- **Server:** `PORT`, `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `CLIENT_URL`, `NODE_ENV`, `GOOGLE_CLIENT_ID`, and for AI Job Match `GEMINI_API_KEY`, `GEMINI_MODEL` (primary model) and `GEMINI_FALLBACK_MODEL` (tried once if the primary returns 429, 500 or 503). Names only: set the values in your local `server/.env`; model names are never hard-coded.
 - **Client:** `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`.
 
 `MONGODB_URI` must point to the owner-provided Atlas database. Generate a long random `JWT_SECRET`. Set `CORS_ORIGIN` and `CLIENT_URL` to the exact client origin, normally `http://localhost:5173`. Set `VITE_API_URL` to `http://localhost:5000/api`. The Google client ID is public configuration; use the same OAuth web client ID for `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`. No Google client secret is needed by this ID-token verification flow.
@@ -235,7 +235,7 @@ Defects found in this pass and fixed:
 
 AI Job Match verification (Stage 1):
 
-- `npm --prefix server test`: **46 passed, 0 failed** (16 new AI tests with a mocked `fetch`: valid response, invalid input, missing key, timeout, upstream errors, malformed JSON with one retry, schema-invalid output, score clamping, cache hit and bounds, rate limit, ownership 404, analyses scoping, sanitizer). No real Gemini call is made by the tests.
+- `npm --prefix server test`: see the latest run reported with the AI rework (mocked `fetch` only: valid result, invalid JSON then retry, primary 503 then fallback, missing key 503, upstream auth error 502 without the key, input validation, other user's `applicationId` 404, cache hit, rate limit 429, unauthenticated 401, sanitizer). No real Gemini call is made by the tests.
 - `npm --prefix client run lint`: **passed**. `npm --prefix client run build`: **passed**.
 - Not verified: the Analyze match panel in a real browser, and any real Gemini call (no API key was configured in this pass).
 
@@ -244,6 +244,16 @@ Not verified:
 - The status-change failure was simulated with the browser's offline mode; the real server was not stopped during the test.
 - Google sign-in was verified manually by the owner with a real Google account; the automated browser run only confirmed that the button renders on login and register.
 - Production deployment behavior.
+
+### AI Job Match: PDF resume
+
+The "Analyze match" panel has a **Resume source** choice: paste text, or upload a PDF.
+
+- **How it works:** the browser reads the PDF with `FileReader` and sends it as base64 in `resumePdfBase64` on the existing `POST /ai/job-match`. Exactly one of `resumeText` or `resumePdfBase64` is required. The server forwards it to Gemini as an `inline_data` part (`application/pdf`) before the text prompt; Gemini reads the PDF itself, so no parser or upload library is added.
+- **Limits:** PDF up to 2 MB decoded, enforced in the browser and on the server (valid base64, decoded size, and the `%PDF-` signature; otherwise 400). Only `POST /ai/job-match` accepts the larger JSON body (3 MB), and only for signed-in users; every other route keeps the default limit. Scanned/image-only PDFs may give poor results.
+- **Storage:** the PDF and its base64 are never saved or logged. The cache key and the stored `inputHash` are a SHA-256 of user id, PDF bytes, job description and application id (hash only) plus the result.
+- **Privacy trade-off:** email and phone stripping applies to pasted text only. A PDF is sent to Google's Gemini API as is, so its contact details are not removed. On the free tier Google may use prompts to improve its products; do not upload real personal data while testing.
+- **Errors:** wrong type, bad base64 or too large gives 400. If Gemini cannot read the PDF or returns unusable output, the existing 502 path is used.
 
 ## Security notes
 
@@ -293,6 +303,20 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - **Testing performed:** `npm --prefix server test` (30 passed), the API smoke script, and browser checks for CRUD, search, filters, sorting, pagination, and dashboard statistics.
 - **Actual result:** The tests and verified browser flows passed after fixes for server validation messages, focus after delete, past-end pagination, missing focus rings, and undersized touch targets.
 
+### Activity 7: Resume PDF support for AI Job Match (draft, to be verified by the owner)
+- **Task given to Code0:** Let AI Job Match take a resume PDF as an alternative to pasted text, without new dependencies, with a 2 MB limit, server validation and no PDF storage.
+- **What Code0 helped with:** `resumePdfBase64` validation (base64, size, `%PDF-` signature), a route-only 3 MB body parser, the Gemini `inline_data` request, PDF-byte hashing, the "Resume source" UI, and mocked-`fetch` tests.
+- **What I independently inspected/verified:** _To be verified by the owner._
+- **Testing performed:** _To be verified by the owner_ (automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
+- **Actual result:** _To be verified by the owner._
+
+### Activity 6: AI Job Match (draft, to be verified by the owner)
+- **Task given to Code0:** Add an "Analyze match" feature that sends pasted resume and job text to Gemini from the server and returns a score, skill gaps and suggestions, with validation, caching, rate limiting and tests.
+- **What Code0 helped with:** Gemini REST client with fallback model, Zod validation of model output with one retry, input sanitizing, in-memory cache and per-user rate limiter, `AIAnalysis` model and routes, the React panel, and mocked-`fetch` tests.
+- **What I independently inspected/verified:** _To be verified by the owner._
+- **Testing performed:** _To be verified by the owner_ (the automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
+- **Actual result:** _To be verified by the owner._
+
 ## Known limitations
 
 - Sorting by deadline in ascending order lists applications that have no deadline first.
@@ -302,10 +326,10 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - Google sign-in depends on owner-configured Google OAuth consent/origin settings and credentials. It was verified manually by the owner with a real Google account; the automated browser run only confirmed that the button renders.
 - The login rate limit is in-memory and intended for this small internship project, not horizontally scaled production traffic.
 - AI Job Match: the response cache and the AI rate limiter are in-memory and per process, so they reset on restart and are not shared across instances. Scores are model estimates and may vary between runs; resume text must be pasted (no file upload). A real Gemini call has not been verified; it needs an owner-configured `GEMINI_API_KEY` and `GEMINI_MODEL`.
+- AI Job Match limits: the free Gemini tier has rate and quota limits, and Google may use free-tier prompts to improve its products, so do not paste real personal data while testing. The server does no PDF parsing of its own: a resume is either pasted text or a PDF handed to Gemini (see AI Job Match: PDF resume). Pasted text is limited to 6000 characters each for resume and job description. Results are estimates, not guarantees.
 
 ## Future enhancements
 
-- Resume PDF upload and parsing.
 - Interview preparation and answer evaluation.
 - Skill-gap analyzer and career advisor.
 - Interview calendar and reminders.
