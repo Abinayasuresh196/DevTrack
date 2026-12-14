@@ -452,29 +452,15 @@ AI Job Match was also built with Code0; its task plans are saved in the reposito
 
 ## Screenshots
 
-Captured from the running application (Chrome, about 1900 px wide; 390 px for the drawer). The account name and email in the sidebar of the AI screenshots were covered before publishing.
+Captured from the running application (Chrome). The account name and email in the sidebar of the AI screenshots were covered before publishing.
 
-**Sign-in, Applications and dashboard**
+| | |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-desktop.png)<br>Dashboard with sample data | ![Applications list](docs/screenshots/applications-list-desktop.png)<br>Applications list with search and filters |
+| ![AI Job Match](docs/screenshots/job-match-result.png)<br>AI Job Match result | ![Interview prep](docs/screenshots/interview-prep-questions.png)<br>Interview prep: questions and practice answer |
+| ![Mock interview report](docs/screenshots/mock-interview-report.png)<br>Mock interview report | ![Communication test](docs/screenshots/communication-test-result.png)<br>Communication test evaluation |
 
-- [Login with Google button (desktop)](docs/screenshots/login-desktop.png)
-- [Registration with Google button (desktop)](docs/screenshots/register-desktop.png)
-- [Dashboard with sample data (desktop)](docs/screenshots/dashboard-desktop.png)
-- [Dashboard with the AI pages in the navigation](docs/screenshots/dashboard-ai-nav.png)
-- [Applications list (desktop)](docs/screenshots/applications-list-desktop.png)
-- [Application details (desktop)](docs/screenshots/application-detail-desktop.png)
-- [Application edit form (desktop)](docs/screenshots/application-form-desktop.png)
-- [Dashboard with mobile navigation drawer open](docs/screenshots/dashboard-mobile-drawer-open.png)
-
-**AI features**
-
-- [AI Job Match result](docs/screenshots/job-match-result.png)
-- [Interview prep: generated questions and practice answer](docs/screenshots/interview-prep-questions.png)
-- [Mock interview in progress](docs/screenshots/mock-interview-live.png)
-- [Mock interview report, answer by answer](docs/screenshots/mock-interview-report.png)
-- [Communication test: scenario](docs/screenshots/communication-test.png)
-- [Communication test: evaluation](docs/screenshots/communication-test-result.png)
-
-The dashboard, list, detail, form and drawer screenshots use sample data entered during browser testing (fictional companies and roles). The AI screenshots show AI-generated output for practice inputs; it is an estimate and can be wrong.
+The dashboard and list use sample data entered during browser testing (fictional companies and roles). The AI screenshots show AI-generated output for practice inputs; it is an estimate and can be wrong.
 
 ## Known limitations
 
