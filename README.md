@@ -6,6 +6,8 @@
 
 DevTrack is a MERN-stack (MongoDB, Express, React, Node.js) web application for students and early-career applicants. Each signed-in user gets a private place to record job and internship applications, follow their status through a pipeline, and see a dashboard of progress. An optional AI layer, which calls Google's Gemini API from the server, adds a resume-to-job match estimate, interview question practice, a live mock interview and a communication test. It was built as an internship assessment project.
 
+Live demo: https://dev-track-livid.vercel.app (frontend on Vercel, API on Render's free tier, so the first request after idle can take 30-60 seconds while the server wakes up)
+
 Demo video and Code0 write-up (Google Drive): https://drive.google.com/file/d/1uytHJAzu_l2kqxVHIcRkGc6pgsCA8qld/view?usp=drive_link
 
 ## Table of contents
