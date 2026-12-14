@@ -8,6 +8,8 @@ DevTrack is a MERN-stack (MongoDB, Express, React, Node.js) web application for 
 
 Live demo: https://dev-track-livid.vercel.app (frontend on Vercel, API on Render's free tier, so the first request after idle can take 30-60 seconds while the server wakes up)
 
+Code0 write-up (PDF): [docs/DevTrack-Code0-AI-development-experience.pdf](docs/DevTrack-Code0-AI-development-experience.pdf)
+
 Demo video and Code0 write-up (Google Drive): https://drive.google.com/file/d/1uytHJAzu_l2kqxVHIcRkGc6pgsCA8qld/view?usp=drive_link
 
 ## Table of contents
@@ -413,7 +415,7 @@ The "Analyze match" panel has a **Resume source** choice: paste text, or upload 
 
 ## AI development experience – Code0
 
-I used Code0 inside VS Code for the following tasks. The verification and results below describe what I inspected and tested myself.
+I used Code0 inside VS Code for the following tasks. The verification and results below describe what I inspected and tested myself. A PDF copy of this write-up is in the repository: [DevTrack-Code0-AI-development-experience.pdf](docs/DevTrack-Code0-AI-development-experience.pdf).
 
 ### Activity 1: Authentication foundation and protected routes
 - **Task given to Code0:** Build the React auth flow for login, registration, session restoration through `/api/auth/me`, and protected routes using the Express cookie-auth API without storing tokens in browser storage.
@@ -476,12 +478,12 @@ The dashboard and list use sample data entered during browser testing (fictional
 - **Accounts.** There is no email verification, password reset or account deletion flow. Google sign-in depends on owner-configured OAuth origins and was verified manually by the owner only; the automated browser run only confirmed that the button renders.
 - **Applications.** Sorting by deadline in ascending order lists applications without a deadline first. There is no document upload, reminder delivery or calendar integration. The status-change rollback was verified with a simulated network failure, not by stopping the server.
 - **Dashboard.** Statistics depend on the MongoDB connection and cover counts by status, a six-month trend, upcoming interviews and deadlines, and recent activity.
-- **Not deployed.** The application has only been run locally. Production behaviour, including cookie settings for `NODE_ENV=production` and a single-region deployment, is not tested.
+- **Deployment.** The client is deployed on Vercel and the API on Render's free tier (see the live demo link above). The free API instance sleeps when idle, so the first request can take 30-60 seconds. Production cookie behaviour (`Secure`, `SameSite=None`) is exercised only through this deployment; Safari and other browsers that block third-party cookies may not keep the session across the two domains.
 - **Tests.** There are no browser, end-to-end or client unit tests, and the CI workflow has not been observed running on GitHub.
 
 ## Future enhancements
 
-- Deploy the client and server and verify production cookie and CORS settings.
+- Serve the client and API from one parent domain so session cookies are first-party in every browser.
 - Interview calendar and reminders.
 - Skill-gap analyzer and career advisor.
 - A managed rate-limit and cache store (for example Redis) for more than one server instance.
