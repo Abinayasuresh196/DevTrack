@@ -1,0 +1,352 @@
+/* Visual polish and motion. Purely additive: no markup changes, no dependencies.
+   Every animation is disabled by the prefers-reduced-motion rule in theme.css. */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-lift: 0 14px 34px rgb(75 8 13 / 14%);
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(30px, -26px, 0) scale(1.08); }
+}
+
+/* Page transitions: each route's content eases in, children stagger. */
+.dashboard-content > *,
+.auth-panel {
+  animation: fade-up 520ms var(--ease-out) backwards;
+}
+
+.dashboard-stat-cards > *,
+.dashboard-lists > *,
+.application-detail__grid > *,
+.ip-group,
+.mi-bubble,
+.job-match__history-item {
+  animation: fade-up 520ms var(--ease-out) backwards;
+}
+
+.dashboard-stat-cards > :nth-child(1), .dashboard-lists > :nth-child(1) { animation-delay: 60ms; }
+.dashboard-stat-cards > :nth-child(2), .dashboard-lists > :nth-child(2) { animation-delay: 120ms; }
+.dashboard-stat-cards > :nth-child(3), .dashboard-lists > :nth-child(3) { animation-delay: 180ms; }
+.dashboard-stat-cards > :nth-child(4) { animation-delay: 240ms; }
+.dashboard-stat-cards > :nth-child(5) { animation-delay: 300ms; }
+.dashboard-stat-cards > :nth-child(n + 6) { animation-delay: 360ms; }
+
+.application-row,
+.dashboard-list-item {
+  animation: fade-up 420ms var(--ease-out) backwards;
+}
+
+.application-row:nth-child(2), .dashboard-list-item:nth-child(2) { animation-delay: 50ms; }
+.application-row:nth-child(3), .dashboard-list-item:nth-child(3) { animation-delay: 100ms; }
+.application-row:nth-child(4), .dashboard-list-item:nth-child(4) { animation-delay: 150ms; }
+.application-row:nth-child(5), .dashboard-list-item:nth-child(5) { animation-delay: 200ms; }
+.application-row:nth-child(n + 6), .dashboard-list-item:nth-child(n + 6) { animation-delay: 250ms; }
+
+/* Cards and rows: gentle lift on hover. */
+.card,
+.application-row {
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    border-color 260ms var(--ease-out);
+}
+
+.dashboard-stat-card:hover,
+.dashboard-lists > .card:hover,
+.application-row:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-3px);
+}
+
+.dashboard-stat-card--total {
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary));
+}
+
+/* Buttons: tactile press, soft glow on the primary action. */
+.button:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.button--primary:hover:not(:disabled) {
+  box-shadow: 0 8px 20px rgb(121 11 19 / 32%);
+}
+
+.button--secondary:hover:not(:disabled) {
+  box-shadow: var(--shadow-md);
+}
+
+/* Form fields. */
+.field__control:focus-within {
+  box-shadow: 0 0 0 4px var(--color-focus-ring);
+}
+
+/* Sidebar navigation. */
+.dashboard-nav__link {
+  position: relative;
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    transform 260ms var(--ease-out);
+}
+
+.dashboard-nav__link:hover:not(.dashboard-nav__link--disabled):not(.dashboard-nav__link--active) {
+  background: color-mix(in srgb, var(--color-beige) 14%, transparent);
+  color: var(--color-white);
+  transform: translateX(4px);
+}
+
+.dashboard-nav__link--active {
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+}
+
+.dashboard-nav__link--active::before {
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: -0.5rem;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-bg);
+  content: "";
+  animation: grow-y 400ms var(--ease-out) backwards;
+}
+
+.dashboard-nav__icon {
+  transition: transform 260ms var(--ease-out);
+}
+
+.dashboard-nav__link:hover .dashboard-nav__icon {
+  transform: scale(1.18) rotate(-6deg);
+}
+
+.dashboard-topbar {
+  backdrop-filter: blur(10px);
+}
+
+.dashboard-profile__avatar {
+  transition: transform 260ms var(--ease-out);
+}
+
+.dashboard-profile__avatar:hover {
+  transform: scale(1.08);
+}
+
+/* Charts draw themselves in. */
+.status-chart__track span {
+  background: linear-gradient(90deg, var(--color-primary-dark), var(--color-primary));
+  transform-origin: left center;
+  animation: grow-x 900ms var(--ease-out) 150ms backwards;
+}
+
+.trend-chart__bar {
+  background: linear-gradient(180deg, var(--color-primary), var(--color-primary-dark));
+  transform-origin: bottom center;
+  animation: grow-y 800ms var(--ease-out) 200ms backwards;
+  transition: filter var(--transition), transform 260ms var(--ease-out);
+}
+
+.trend-chart__item:hover .trend-chart__bar {
+  filter: brightness(1.2);
+  transform: scaleY(1.04);
+}
+
+/* Auth screen: layered gradient with slowly drifting light. */
+.auth-brand {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--color-primary) 70%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--color-primary-dark), #2a0409);
+}
+
+.auth-brand::before,
+.auth-brand::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+  filter: blur(60px);
+  pointer-events: none;
+}
+
+.auth-brand::before {
+  top: 10%;
+  right: -12%;
+  width: 22rem;
+  height: 22rem;
+  background: color-mix(in srgb, var(--color-bg) 22%, transparent);
+  animation: drift 14s ease-in-out infinite;
+}
+
+.auth-brand::after {
+  bottom: -10%;
+  left: -8%;
+  width: 18rem;
+  height: 18rem;
+  background: color-mix(in srgb, var(--color-primary) 80%, transparent);
+  animation: drift 18s ease-in-out infinite reverse;
+}
+
+.auth-brand > * {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-brand__message > * {
+  animation: fade-up 700ms var(--ease-out) backwards;
+}
+
+.auth-brand__message > :nth-child(2) { animation-delay: 100ms; }
+.auth-brand__message > :nth-child(3) { animation-delay: 200ms; }
+.auth-brand__message > :nth-child(4) { animation-delay: 300ms; }
+
+.auth-brand__points li {
+  animation: fade-up 600ms var(--ease-out) backwards;
+}
+
+.auth-brand__points li:nth-child(1) { animation-delay: 400ms; }
+.auth-brand__points li:nth-child(2) { animation-delay: 500ms; }
+.auth-brand__points li:nth-child(3) { animation-delay: 600ms; }
+.auth-brand__points li:nth-child(n + 4) { animation-delay: 700ms; }
+
+.auth-panel {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-white) 70%, transparent);
+  box-shadow: var(--shadow-md);
+}
+
+/* Dialogs, alerts, empty states. */
+.dialog-backdrop {
+  animation: fade-in 200ms ease-out;
+  backdrop-filter: blur(4px);
+}
+
+.confirm-dialog {
+  animation: pop-in 320ms var(--ease-out);
+}
+
+.alert {
+  animation: pop-in 300ms var(--ease-out);
+}
+
+.empty-state {
+  animation: fade-up 520ms var(--ease-out) backwards;
+}
+
+.empty-state__mark {
+  animation: drift 6s ease-in-out infinite;
+}
+
+/* Loading screen fades in. */
+.loader-screen {
+  animation: fade-in 300ms ease-out 150ms backwards;
+}
+
+/* AI results. */
+.jm-results,
+.ip-results,
+.ip-feedback,
+.mi-scores {
+  animation: fade-up 560ms var(--ease-out) backwards;
+}
+
+.job-match__chip {
+  transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.job-match__chip:hover {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.ip-question {
+  transition: border-color var(--transition), box-shadow 260ms var(--ease-out);
+}
+
+.ip-question:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Smooth anchors and text selection. */
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+/* Toast notifications: error and success messages float in the bottom-right and dismiss themselves. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+#toast-region {
+  position: fixed;
+  z-index: 100;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.alert--toast {
+  position: relative;
+  width: min(100%, 26rem);
+  overflow: hidden;
+  box-shadow: var(--shadow-lift);
+  animation: toast-in 320ms var(--ease-out);
+  pointer-events: auto;
+}
+
+.alert--toast::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  content: "";
+  opacity: 0.35;
+  transform-origin: left center;
+  animation: toast-timer 6000ms linear forwards;
+}

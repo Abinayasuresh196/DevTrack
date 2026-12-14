@@ -151,7 +151,7 @@ export default function Login() {
       description="Sign in to continue to your DevTrack workspace."
     >
       {sessionExpired && (
-        <Alert variant="info" onClose={clearSessionExpired}>
+        <Alert variant="info" toast onClose={clearSessionExpired}>
           Your session expired. Please sign in again.
         </Alert>
       )}
@@ -163,7 +163,7 @@ export default function Login() {
       )}
 
       {notice && (
-        <Alert variant={notice.type} onClose={clearNotice}>
+        <Alert variant={notice.type} toast onClose={clearNotice}>
           {notice.message}
         </Alert>
       )}

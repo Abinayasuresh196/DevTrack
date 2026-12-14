@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 
 const GOOGLE_SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 let googleScriptPromise = null;
+// Google warns if initialize() runs more than once, so it runs once per client ID and always
+// calls the handlers of the most recently mounted button.
+let initializedClientId = null;
+let activeHandlers = null;
 
 function loadGoogleScript() {
   if (window.google?.accounts?.id) {
@@ -50,16 +54,20 @@ export default function GoogleSignInButton({ onCredential, onError, text = "cont
           return;
         }
 
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => {
-            if (response?.credential) {
-              handlersRef.current.onCredential(response.credential);
-            } else {
-              handlersRef.current.onError("Google sign-in was cancelled.");
-            }
-          },
-        });
+        if (initializedClientId !== clientId) {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: (response) => {
+              if (response?.credential) {
+                activeHandlers?.current.onCredential(response.credential);
+              } else {
+                activeHandlers?.current.onError("Google sign-in was cancelled.");
+              }
+            },
+          });
+          initializedClientId = clientId;
+        }
+        activeHandlers = handlersRef;
 
         containerRef.current.replaceChildren();
         window.google.accounts.id.renderButton(containerRef.current, {

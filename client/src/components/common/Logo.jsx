@@ -1,4 +1,4 @@
-import devtrackMark from "../../assets/devtrack-mark.svg?no-inline";
+import devtrackLogo from "../../assets/devtrack-logo.png";
 
 export default function Logo({ compact = false, className = "" }) {
   const classes = ["brand-logo", compact && "brand-logo--compact", className]
@@ -7,9 +7,7 @@ export default function Logo({ compact = false, className = "" }) {
 
   return (
     <span className={classes}>
-      <svg className="brand-logo__mark" viewBox="0 0 48 48" aria-hidden="true">
-        <use href={`${devtrackMark}#devtrack-mark`} />
-      </svg>
+      <img className="brand-logo__mark" src={devtrackLogo} alt="" width="40" height="40" />
       {!compact && <span className="brand-logo__wordmark">DevTrack</span>}
     </span>
   );

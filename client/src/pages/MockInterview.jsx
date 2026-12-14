@@ -87,7 +87,12 @@ export default function MockInterview() {
     skills: cfg.skills,
     jobDescription: cfg.jobDescription || undefined,
     totalQuestions: cfg.totalQuestions,
-    history: turns,
+    // The server accepts only role, text and durationSec per turn; local-only fields such as `kind` are dropped.
+    history: turns.map(({ role, text, durationSec }) => ({
+      role,
+      text,
+      ...(durationSec !== undefined ? { durationSec } : {}),
+    })),
   }), []);
 
   const advance = useCallback(async (cfg, turns) => {

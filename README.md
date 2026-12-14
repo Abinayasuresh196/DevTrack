@@ -6,7 +6,7 @@
 
 DevTrack is a MERN-stack (MongoDB, Express, React, Node.js) web application for students and early-career applicants. Each signed-in user gets a private place to record job and internship applications, follow their status through a pipeline, and see a dashboard of progress. An optional AI layer, which calls Google's Gemini API from the server, adds a resume-to-job match estimate, interview question practice, a live mock interview and a communication test. It was built as an internship assessment project.
 
-Demo video: TODO (owner)
+Demo video and Code0 write-up (Google Drive): https://drive.google.com/file/d/1uytHJAzu_l2kqxVHIcRkGc6pgsCA8qld/view?usp=drive_link
 
 ## Table of contents
 
@@ -45,7 +45,7 @@ Each feature carries one label:
 - **browser-verified by owner**: exercised by hand in a real browser; the evidence is the record in [Testing](#testing).
 - **unit-tested only, not browser-verified**: covered by automated tests with mocked network calls; never exercised in a browser.
 
-Real Gemini calls depend on the owner's free-tier API key and are **NOT VERIFIED** in this documentation; no label below implies a real Gemini call was made.
+The AI features were run by the owner in the browser against real Gemini with a free-tier API key (see the AI screenshots below); the automated tests for them use mocked network calls. Voice input and read-aloud were not exercised and are marked as such.
 
 **Authentication**
 
@@ -65,10 +65,10 @@ Real Gemini calls depend on the owner's free-tier API key and are **NOT VERIFIED
 
 **AI features** (all need `GEMINI_API_KEY` and `GEMINI_MODEL`; without them the AI routes answer 503)
 
-- AI Job Match from pasted text, PDF or image resume, with saved analyses. Status: unit-tested only, not browser-verified. Real Gemini call: NOT VERIFIED.
-- Interview prep: question generation and single-answer evaluation. Status: unit-tested only, not browser-verified. Real Gemini call: NOT VERIFIED.
-- Mock interview with optional voice input and read-aloud questions, and a final report with server-computed filler-word and pace metrics. Status: unit-tested only, not browser-verified (the endpoints are tested; the speech hook and the pages are not). Real Gemini call and microphone use: NOT VERIFIED.
-- Communication test (quiz and evaluation). Status: unit-tested only, not browser-verified. Real Gemini call: NOT VERIFIED.
+- AI Job Match from pasted text, PDF or image resume, with saved analyses. Status: automated tests (mocked) and browser-verified by owner with a real Gemini call (typed-text resume).
+- Interview prep: question generation and single-answer evaluation. Status: automated tests (mocked) and browser-verified by owner with a real Gemini call.
+- Mock interview with optional voice input and read-aloud questions, and a final report with server-computed filler-word and pace metrics. Status: automated tests (mocked) and browser-verified by owner with typed answers and a real Gemini call. Voice input and read-aloud: not verified.
+- Communication test (quiz and evaluation). Status: automated tests (mocked) and browser-verified by owner with a real Gemini call.
 - Caching, per-user rate limiting (limit and window configurable by environment), output validation and clamping, contact-detail stripping on text inputs. Status: automated tests.
 
 **UX and accessibility**
@@ -383,8 +383,8 @@ Defects found and fixed in those passes:
 
 ### What is NOT covered
 
-- **No browser or end-to-end tests** for the AI Job Match panel, Interview prep, Mock interview, Communication test, the speech hook, microphone use, or the CSS animations. These are unit-tested only, not browser-verified.
-- **No real Gemini call** was made by the tests or in this pass; every AI test mocks `fetch`. NOT VERIFIED. Whether a given key, model name, quota and latency work depends on the owner's free-tier account.
+- **No automated browser or end-to-end tests.** The AI pages were checked by hand in a browser (screenshots below); the speech hook, microphone use and the CSS animations were not verified.
+- **The automated AI tests never call real Gemini**; every one mocks `fetch`. Real calls were made only by hand by the owner. Whether a given key, model name, quota and latency work depends on the owner's free-tier account.
 - **No real MongoDB** is used by the AI route tests (models are stubbed); the smoke script is the only MongoDB-backed check, and it was not run in this pass.
 - The status-change failure was simulated with the browser's offline mode; the real server was not stopped.
 - Production deployment behaviour, including `Secure` and `SameSite=None` cookies, has not been tested.
@@ -448,118 +448,37 @@ I used Code0 inside VS Code for the following tasks. The verification and result
 - **Testing performed:** `npm --prefix server test` (30 passed), the API smoke script, and browser checks for CRUD, search, filters, sorting, pagination, and dashboard statistics.
 - **Actual result:** The tests and verified browser flows passed after fixes for server validation messages, focus after delete, past-end pagination, missing focus rings, and undersized touch targets.
 
-### Activity 7: Resume PDF support for AI Job Match (draft, to be verified by the owner)
-- **Task given to Code0:** Let AI Job Match take a resume PDF as an alternative to pasted text, without new dependencies, with a 2 MB limit, server validation and no PDF storage.
-- **What Code0 helped with:** `resumePdfBase64` validation (base64, size, `%PDF-` signature), a route-only 3 MB body parser, the Gemini `inline_data` request, PDF-byte hashing, the "Resume source" UI, and mocked-`fetch` tests.
-- **What I independently inspected/verified:** _To be verified by the owner._
-- **Testing performed:** _To be verified by the owner_ (automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
-- **Actual result:** _To be verified by the owner._
-
-### Activity 9: Mock interview, voice mode and communication test (draft, to be verified by the owner)
-- **Task given to Code0:** Add a live mock interview with follow-up questions, optional voice input and spoken questions, a final report with communication metrics, and a separate communication test.
-- **What Code0 helped with:** Four endpoints (`/ai/interview/live/next`, `/ai/interview/live/report`, `/ai/communication/quiz`, `/ai/communication/evaluate`) on the shared AI layer, server-side filler-word and pace metrics, a Web Speech API hook, the Mock interview and Communication test pages, and mocked-`fetch` tests.
-- **What I independently inspected/verified:** _To be verified by the owner._
-- **Testing performed:** _To be verified by the owner_ (automated tests mock `fetch`; no real Gemini call, microphone or browser run has been done for this entry).
-- **Actual result:** _To be verified by the owner._
-
-### Activity 8: AI Interview Preparation and answer evaluation (draft, to be verified by the owner)
-- **Task given to Code0:** Add interview question generation and answer evaluation on top of the existing AI layer, with validation, caching, rate limiting, ownership checks, a new protected page and tests.
-- **What Code0 helped with:** Two endpoints (`/ai/interview/questions`, `/ai/interview/evaluate`), Zod validators for requests and model output, the shared Gemini client, guard, sanitizer, cache, limiter and `AIAnalysis` model reused, the Interview prep page with expandable suggested answers and a practice box, and mocked-`fetch` tests.
-- **What I independently inspected/verified:** _To be verified by the owner._
-- **Testing performed:** _To be verified by the owner_ (the automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
-- **Actual result:** _To be verified by the owner._
-
-### Activity 6: AI Job Match (draft, to be verified by the owner)
-- **Task given to Code0:** Add an "Analyze match" feature that sends pasted resume and job text to Gemini from the server and returns a score, skill gaps and suggestions, with validation, caching, rate limiting and tests.
-- **What Code0 helped with:** Gemini REST client with fallback model, Zod validation of model output with one retry, input sanitizing, in-memory cache and per-user rate limiter, `AIAnalysis` model and routes, the React panel, and mocked-`fetch` tests.
-- **What I independently inspected/verified:** _To be verified by the owner._
-- **Testing performed:** _To be verified by the owner_ (the automated tests mock `fetch`; no real Gemini call or browser run has been done for this entry).
-- **Actual result:** _To be verified by the owner._
-
-<!-- OWNER CHECKLIST (delete this comment before submission)
-
-The assessment asks for 3 to 5 documented Code0 activities. This README lists nine. Keep only the
-activities you actually did with Code0 and can explain in an interview; delete the rest. Do not
-remove the "draft" markers until you have confirmed every item below yourself.
-
-Activity 1 (Authentication foundation and protected routes)
-  - You read AuthContext.jsx and the Axios interceptor.
-  - In DevTools, devtrack_token is HttpOnly and nothing is stored in localStorage or sessionStorage.
-  - Refresh keeps the session; logout then Back does not show protected pages.
-  - lint and build pass (this pass: both passed).
-
-Activity 2 (Mobile drawer focus bug)
-  - You reproduced focus staying on the hamburger button before the fix.
-  - You reviewed the DashboardLayout.jsx change.
-  - At 390 px: focus moves to Close navigation, Tab and Shift+Tab stay inside, Escape and backdrop
-    close it, focus returns to the trigger, the Applications link works.
-
-Activity 3 (Google sign-in)
-  - You read the token verification and account-linking logic and can explain why verified email
-    is required before linking.
-  - You signed in with your own Google account, then refreshed and logged out.
-  - The "(30 tests)" figure in the Testing line of this activity is out of date: the suite now has
-    102 tests. Decide whether to update the wording (this pass did not edit it, by instruction).
-  - The 503 on the first attempt was an old backend process without the new environment; confirm.
-
-Activity 4 (False "Unauthorized" notice)
-  - The notice came from Vite's development DevTools dock, not the app; you checked the production
-    build and disabled the dock (client/vite.config.js has devtools disabled).
-
-Activity 5 (Applications module, dashboard statistics, tests)
-  - "30 node:test tests" and "30 passed" are out of date (102 now); update or reword.
-  - You reviewed user scoping in the service layer, confirmed another user's id returns 404 and
-    inspected the stats aggregation.
-  - You ran the smoke script (this pass did not run it; it needs a server and MongoDB).
-  - You verified the listed browser flows and the five fixes in a real browser.
-
-Activity 6 (AI Job Match), Activity 7 (PDF support), Activity 8 (Interview prep),
-Activity 9 (Mock interview, voice and communication test)
-  - All four are still drafts: the "What I independently inspected/verified", "Testing performed"
-    and "Actual result" fields are empty. Fill them from your own checks, or delete the activity.
-  - Real Gemini call with your own key: NOT VERIFIED anywhere in this repository. Run one for each
-    feature you keep and record the actual outcome (including failures and latency).
-  - Browser check of each page you keep (Analyze match panel, Interview prep, Mock interview with
-    and without a microphone, Communication test) is NOT DONE.
-  - Activity 7 claims: 2 MB limit, route-only 3 MB parser, no PDF storage, no new dependencies.
-    The code matches these claims (also images, PNG/JPEG/WebP, which the activity text omits).
-  - Activity numbering and order (7, 9, 8, 6) is kept as originally written; consider renumbering
-    in the order you did the work.
-
-General
-  - Be able to explain every component: auth flow, cookie settings, Zod schemas, the ownership
-    filter, the AI layer (client, guard, sanitizer, cache, limiter), and the tests.
-  - The CI badge only works once ci.yml has run on GitHub for the main branch.
--->
+AI Job Match was also built with Code0; its task plans are saved in the repository under `.code0/tasks`. It is not counted among these five activities. The AI features are described under [Features and verification status](#features-and-verification-status).
 
 ## Screenshots
 
-Captured from the running application (Chrome, 1280 px wide; 390 px for the drawer). These cover sign-in, Applications and the dashboard; there are no screenshots of the AI pages yet.
+Captured from the running application (Chrome, about 1900 px wide; 390 px for the drawer). The account name and email in the sidebar of the AI screenshots were covered before publishing.
+
+**Sign-in, Applications and dashboard**
 
 - [Login with Google button (desktop)](docs/screenshots/login-desktop.png)
 - [Registration with Google button (desktop)](docs/screenshots/register-desktop.png)
 - [Dashboard with sample data (desktop)](docs/screenshots/dashboard-desktop.png)
+- [Dashboard with the AI pages in the navigation](docs/screenshots/dashboard-ai-nav.png)
 - [Applications list (desktop)](docs/screenshots/applications-list-desktop.png)
 - [Application details (desktop)](docs/screenshots/application-detail-desktop.png)
 - [Application edit form (desktop)](docs/screenshots/application-form-desktop.png)
 - [Dashboard with mobile navigation drawer open](docs/screenshots/dashboard-mobile-drawer-open.png)
 
-The dashboard, list, detail, form and mobile drawer screenshots use sample data entered by hand and through the app's own API during browser testing (fictional companies and roles, a throwaway `@example.com` account). They are not real applications. Each screenshot was inspected for personal email addresses, cookies, tokens and secrets; the only account address visible is the throwaway one.
+**AI features**
 
-<!-- Screenshots to add (owner), then link them above:
-  1. AI Job Match result: the Analyze match panel on an application detail page with a score,
-     matched and missing skills and suggestions (docs/screenshots/job-match-result.png)
-  2. Interview prep: generated technical, HR and scenario questions with one suggested answer
-     expanded (docs/screenshots/interview-prep-questions.png)
-  3. Mock interview report: overall, technical and communication scores with metrics
-     (docs/screenshots/mock-interview-report.png)
-  4. Communication test: a scenario with its evaluation (docs/screenshots/communication-test.png)
-  Use fictional data only; check each image for emails, cookies, tokens and keys before committing.
--->
+- [AI Job Match result](docs/screenshots/job-match-result.png)
+- [Interview prep: generated questions and practice answer](docs/screenshots/interview-prep-questions.png)
+- [Mock interview in progress](docs/screenshots/mock-interview-live.png)
+- [Mock interview report, answer by answer](docs/screenshots/mock-interview-report.png)
+- [Communication test: scenario](docs/screenshots/communication-test.png)
+- [Communication test: evaluation](docs/screenshots/communication-test-result.png)
+
+The dashboard, list, detail, form and drawer screenshots use sample data entered during browser testing (fictional companies and roles). The AI screenshots show AI-generated output for practice inputs; it is an estimate and can be wrong.
 
 ## Known limitations
 
-- **AI is unverified against real Gemini.** Every AI feature is tested only with mocked network calls. Real behaviour depends on the owner's free-tier key, the chosen model names, quota and latency, and was not verified.
+- **AI depends on a live Gemini key.** The automated tests mock the network; real behaviour depends on the owner's free-tier key, the chosen model names, quota and latency.
 - **Free-tier latency and quotas.** A request can be slow or answered with 429; the server retries a failing primary model once on the fallback model and otherwise returns 502 or 429 for the user to retry. The default timeout is 15 seconds (`GEMINI_TIMEOUT_MS`), which may be too short for some models.
 - **AI output can be wrong or inconsistent.** Match scores, interview scores, questions, suggested answers and the interviewer are model output: estimates and practice aids, not predictions of selection or hiring. Scores can vary between runs. Interview evaluations and communication results are not cached.
 - **Privacy on the free tier.** Text, PDFs, images and answers are sent to Google's Gemini API, and free-tier prompts may be used by Google to improve its products. Email and phone stripping covers pasted text only, not PDFs or images. Do not use real personal data while testing.
